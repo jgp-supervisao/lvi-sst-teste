@@ -1377,11 +1377,11 @@ async function mapaInspecoes(lv){
   try { await carregarLeaflet(); } catch { $("#mapaInsp").innerHTML = `<div class="semdados" style="padding:20px">Mapa indisponível sem internet.</div>`; return; }
   if (!MAPA) {
     MAPA = L.map("mapaInsp", { scrollWheelZoom: false });
-    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAPA);
+    const FUNDOS = window.Eixo ? Eixo.fundos(MAPA) : (L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAPA), null);
     if (window.Eixo) {
       const ex = Eixo.desenhar(MAPA, { peso: 3 });
       const loc = L.layerGroup().addTo(MAPA);
-      L.control.layers(null, { "Eixo da SP-123 e marcos de km": ex.grupo, "Locais cadastrados": loc }, { collapsed: true, position: "topright" }).addTo(MAPA);
+      L.control.layers(FUNDOS, { "Eixo da SP-123 e marcos de km": ex.grupo, "Locais cadastrados": loc }, { collapsed: true, position: "topright" }).addTo(MAPA);
       sb.from("listas_formulario").select("nome,lat,lon,ativo,tipo").eq("tipo", "ponto").then(({ data }) => Eixo.locais(MAPA, (data || []).filter((x) => x.ativo), loc));
       ex.grupo.eachLayer((l) => l.bringToBack && l.bringToBack());
     }

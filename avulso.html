@@ -98,7 +98,7 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
 </style>
 </head>
 <body>
-<header class="top"><a class="home" href="index.html" onclick="try{salvar()}catch(e){}" title="Início">Início</a><span class="logo">JGP</span><h1>Registro avulso · SST</h1><span class="rev" title="Revisão do app">Rev. 9 · TESTE</span><span class="saved" id="saved"></span><button class="usr" id="btnUser" type="button" hidden></button></header>
+<header class="top"><a class="home" href="index.html" onclick="try{gravarLocal()}catch(e){}" title="Início">Início</a><span class="logo">JGP</span><h1>Registro avulso · SST</h1><span class="rev" title="Revisão do app">Rev. 9 · TESTE</span><span class="saved" id="saved"></span><button class="usr" id="btnUser" type="button" hidden></button></header>
 <div class="nfaixa" id="nFaixa" hidden></div>
 <div class="faixateste" id="faixaTeste" hidden>MODO TESTE · não conta na numeração · apague depois no Painel</div>
 <main id="app">
@@ -635,7 +635,7 @@ function hojeISO(){ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTim
 function agoraHM(){ return new Date().toTimeString().slice(0,5); }
 function novoEstado(){
   const prev = ls.get(STORE_KEY);
-  return {
+  return { prazoRegra: "uteis",
     id: "ia-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
     h: { projeto: "", executora: "", atividade: "", atividade_outra: "", ponto: "", ponto_outro: "", km: "", resp: "", data: hojeISO(), hora: agoraHM(), inspetor: ls.get("lvsst_inspetor") || "", lat: null, lon: null, obs: "" },
     a: [],
@@ -688,10 +688,18 @@ function formatarKm(v){
   if (d.length <= 3) return d;
   return d.slice(0, -3).padStart(3, "0") + "+" + d.slice(-3);
 }
+// Rev. 9 (v3): impressão digital do conteúdo enviado, para só acusar "alterações não enviadas" quando algo mudou de fato
+function digitalIA(){ const t = JSON.stringify({ h: S.h, a: S.a }); let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return String(x >>> 0); }
+function gravarLocal(){ try { ls.set(STORE_KEY, S); } catch {} }   // só guarda no aparelho (ao sair da tela), sem marcar alteração
 function salvar(){
   // Grava na hora: o celular pode fechar a página a qualquer momento.
-  if (S.final && (S.final.sync?.ok || !S.final.sync?.alterada)) S.final.sync = { ok: false, alterada: true, erro: "há alterações depois do envio" };
-  S.alterado = new Date().toISOString();   // Rev. 9: também depois de finalizado, para marcar revisão do documento
+  let igual = false;
+  if (S.final) {
+    const env = S.final.sync?.dig || S.final.dig;
+    if (env && env === digitalIA()) { igual = true; if (!S.final.sync?.ok) S.final.sync = { ok: true, em: S.final.sync?.em || S.final.enviadoEm || new Date().toISOString(), dig: env }; }
+    else if (S.final.sync?.ok || !S.final.sync?.alterada) S.final.sync = { ok: false, alterada: true, erro: "há alterações depois do envio" };
+  }
+  if (!igual) S.alterado = new Date().toISOString();   // Rev. 9: também depois de finalizado, para marcar revisão do documento
   const ok = ls.set(STORE_KEY, S);
   $("#saved").textContent = ok ? "salvo " + agoraHM() : "não salvo";
   atualizarBarra(); mostrarSituacao();
@@ -730,7 +738,22 @@ let JA_ENVIADO = null;   // Rev. 9: registro já existente no banco com este id
 function emissaoISO(){ return S.final?.emitida || hojeISO(); }
 function infoRevisao(){ const f = S.final || {}; const rev = f.rev || 0;
   return { emi: dataBR(emissaoISO()), rev, txt: rev ? `Rev. ${rev} · corrigida em ${dataBR(f.revisada || hojeISO())}` : "Rev. 0 · emissão inicial" }; }
-function somaDias(iso, dias){ const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + Number(dias)); return d.toISOString().slice(0,10); }
+/* Rev. 9 (v3c): prazo em dias úteis (seg–sex, sem feriados nacionais, Carnaval e Corpus Christi). Só registros novos (S.prazoRegra = "uteis"). */
+function pascoaISO(a){ const b = Math.floor(a/100), c = a%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3), A = a%19,
+  h = (19*A+b-d-g+15)%30, i = Math.floor(c/4), k = c%4, l = (32+2*e+2*i-h-k)%7, m = Math.floor((A+11*h+22*l)/451), mes = Math.floor((h+l-7*m+114)/31), dia = ((h+l-7*m+114)%31)+1;
+  return new Date(Date.UTC(a, mes-1, dia)); }
+function diaNaoUtil(dt){ const w = dt.getUTCDay(); if (w === 0 || w === 6) return true;
+  const md = String(dt.getUTCMonth()+1).padStart(2,"0") + "-" + String(dt.getUTCDate()).padStart(2,"0");
+  if (["01-01","04-21","05-01","09-07","10-12","11-02","11-15","11-20","12-25"].includes(md)) return true;
+  const p = pascoaISO(dt.getUTCFullYear()).getTime(), dd = Math.round((dt.getTime() - p) / 864e5);
+  return [-48, -47, -2, 60].includes(dd); }
+function prazoUteis(){ return (typeof S !== "undefined" && S && S.prazoRegra === "uteis"); }
+function somaDias(iso, dias){
+  dias = Number(dias); const d = new Date(iso + "T00:00:00Z");
+  if (!prazoUteis()) { d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0,10); }
+  let k = 0; while (k < dias) { d.setUTCDate(d.getUTCDate() + 1); if (!diaNaoUtil(d)) k++; }
+  return d.toISOString().slice(0,10); }
+function rotDias(n){ n = Number(n); const u = prazoUteis(); return `${n} dia${n === 1 ? "" : "s"}${u ? (n === 1 ? " útil" : " úteis") : ""}`; }
 function temaDe(a){ return a.tema === "Outros" ? (a.tema_outro || "").trim() : a.tema; }
 /* Rev7: com recomendação de correção o apontamento é OBS (segue para a executora);
    sem recomendação é um registro de ação em campo (nasce encerrado, não gera pendência). */
@@ -914,9 +937,12 @@ function marcarFalta(el, a){
 async function renderFotos(el, a){
   const box = el.querySelector("[data-fotos]");
   const thumbs = await Promise.all((a.fotos || []).map(async (id) => thumbHtml(id, await fotoGet(id))));
-  box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*,application/pdf" multiple></label>`;
+  const cheio = (a.fotos || []).length >= 3;   // Rev. 9 (v3c): até 3 fotos por apontamento
+  box.innerHTML = thumbs.join("") + (cheio ? `<span class="hint" style="align-self:center">Limite de 3 fotos por apontamento.</span>` : `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*,application/pdf" multiple></label>`);
   box.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async (e) => {
-    const files = [...e.target.files]; if (!files.length) return;
+    let files = [...e.target.files]; if (!files.length) return;
+    const livre = 3 - (a.fotos || []).length;
+    if (files.length > livre) { alert(`Só cabem mais ${Math.max(0, livre)} foto(s) neste apontamento (limite de 3). As demais foram ignoradas.`); files = files.slice(0, Math.max(0, livre)); }
     for (const file of files) {
       try {
         const url = await comprimir(file);
@@ -994,7 +1020,8 @@ function abrirFinalizar(){
       <p class="hint" id="mHintOrdem">Os registros avulsos têm numeração própria (#001, #002…), separada das LVs. Sem internet, confira o último número usado.</p>
       <p>Código: <span class="code" id="mCodigo"></span></p>
       <div class="actions">
-        <button class="btn" id="mGerar" type="button">Gerar PDF e compartilhar</button>
+        <button class="btn" id="mGerar" type="button">📤 Concluir e compartilhar PDF</button>
+        <div style="display:flex;gap:8px"><button class="btn sec" id="mGerarPdf" type="button" style="flex:1">⬇ Concluir e baixar PDF</button><button class="btn sec" id="mGerarWord" type="button" style="flex:1">📄 Concluir e baixar Word</button></div>
         <button class="btn sec" id="mFechar" type="button">Voltar</button>
       </div><p class="hint" id="mMsg"></p>`}`;
   $("#modal").classList.add("open");
@@ -1027,7 +1054,8 @@ function abrirFinalizar(){
         }).catch(() => {});
       }).catch(() => {});
     }
-    $("#mGerar").onclick = () => gerarECompartilhar(Math.max(1, Number(ordem.value) || 1), Math.max(1, Number(num.value) || 1));
+    const ir = (modo) => gerarECompartilhar(Math.max(1, Number(ordem.value) || 1), Math.max(1, Number(num.value) || 1), modo);
+    $("#mGerar").onclick = () => ir("share"); $("#mGerarPdf").onclick = () => ir("pdf"); $("#mGerarWord").onclick = () => ir("word");
     if (sb && navigator.onLine && !S.final) {
       sb.rpc("proxima_ordem", { p_data: S.h.data, p_teste: MODO_TESTE, p_tipo: "IA" }).then(({ data }) => {
         if (!data || !document.body.contains(ordem)) return;
@@ -1037,9 +1065,10 @@ function abrirFinalizar(){
   }
 }
 
-async function gerarECompartilhar(n, num){
+async function gerarECompartilhar(n, num, modo = "share"){
   const msg = $("#mMsg"); const btn = $("#mGerar");
-  btn.disabled = true; msg.textContent = "Gerando PDF…";
+  btn.disabled = true; ["#mGerarPdf", "#mGerarWord"].forEach((s) => { const b = $(s); if (b) b.disabled = true; });
+  msg.textContent = "Gerando PDF…";
   try {
     const codigo = codigoLV(n, num);
     const _ant = S.final || JA_ENVIADO, _mudou = !!(_ant && S.alterado && S.alterado > (_ant.em || "")); const _rev = { emitida: _ant?.emitida || (_ant?.em ? new Date(_ant.em).toLocaleDateString("sv-SE") : hojeISO()), rev: (_ant?.rev || 0) + (_mudou ? 1 : 0), revisada: _mudou ? hojeISO() : _ant?.revisada };
@@ -1058,12 +1087,12 @@ async function gerarECompartilhar(n, num){
     mostrarEtapa();
     const envP = enviarComTentativas(blob);
     let compartilhou = false;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (modo === "share" && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: codigo, text: `Inspeção aberta ${codigo} · ${nomeProjeto()} · ${valorPonto()}` }); compartilhou = true; }
       catch (e) { if (e.name === "AbortError") { msg.textContent = "Compartilhamento cancelado. O PDF continua disponível."; } }
     }
-    if (!compartilhou) baixar(blob, nome);
-    base = compartilhou ? "PDF compartilhado." : "PDF baixado. Envie pelo WhatsApp a partir da pasta Downloads.";
+    if (modo === "word") { try { await baixarWord(null); base = "Word baixado."; } catch { base = "Não foi possível gerar o Word; use “Baixar em Word” abaixo."; } }
+    else { if (!compartilhou) baixar(blob, nome); base = compartilhou ? "PDF compartilhado." : "PDF baixado. Envie pelo WhatsApp a partir da pasta Downloads."; }
     mostrarEtapa();
     const env = await envP; AO_ENVIO = null;
     msg.innerHTML = base + (env.ok ? " <b style='color:var(--c)'>✓ Registrada no banco de dados.</b>" : ` <b style='color:var(--nc)'>⚠ Não enviada ao banco: ${esc(env.msg)}</b> Use “Enviar ao banco” na faixa do topo.`);
@@ -1077,7 +1106,7 @@ async function gerarECompartilhar(n, num){
     const fe = $("#mFechar"); if (fe) { fe.textContent = "Voltar ao painel"; fe.onclick = voltarPainel; acts.appendChild(fe); }
   } catch (e) {
     msg.textContent = "Erro ao gerar o PDF: " + (e.message || e);
-  } finally { btn.disabled = false; }
+  } finally { btn.disabled = false; ["#mGerarPdf", "#mGerarWord"].forEach((s) => { const b = $(s); if (b) b.disabled = false; }); }
 }
 function baixar(blob, nome){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
@@ -1222,7 +1251,7 @@ function montarPayload(pdfPath, caminho){
   return {
     id: S.id, tipo: "IA", teste: MODO_TESTE, codigo: S.final.codigo, numero: S.final.num, ordem: S.final.n, emissao: S.final.emitida || null, revisao: S.final.rev || 0, revisada_em: S.final.revisada || null, modelo: "Inspeção aberta",
     projeto_id: S.h.projeto, projeto: nomeProjeto(), executora: S.h.executora,
-    atividade: valorAtividade(), local: valorPonto(), km: S.h.km || null, sentido: S.h.sentido || null, encarregado: S.h.resp || null,
+    atividade: valorAtividade(), local: valorPonto(), km: S.h.km || null, sentido: S.h.sentido || null, prazo_regra: S.prazoRegra || null, encarregado: S.h.resp || null,
     data: S.h.data, hora: S.h.hora || null, inspetor: S.h.inspetor,
     lat: S.h.lat, lon: S.h.lon, gps_fonte: S.h.gpsFonte || null, obs: S.h.obs || null,
     qtd_c: 0, qtd_ci: S.a.filter((a) => !eObs(a)).length, qtd_nc: S.a.filter(eObs).length, qtd_na: 0, conformidade: null,   // qtd_nc = OBS · qtd_ci = registros de ação
@@ -1283,7 +1312,8 @@ async function enviarAoBanco(pdfBlob){
     relatarEnvio("Gravando no banco de dados…");
     const { error } = await sb.rpc("registrar_lv", { p: montarPayload(pdfPath, caminho) });
     if (error) throw error;
-    S.final.sync = { ok: true, em: new Date().toISOString() };
+    S.final.sync = { ok: true, em: new Date().toISOString(), dig: digitalIA() };
+    S.final.dig = S.final.sync.dig; S.final.enviadoEm = S.final.sync.em;
     ls.set(STORE_KEY, S);
     return { ok: true };
   } catch (e) {
@@ -1338,6 +1368,7 @@ async function abrirParaEdicao(id){
            km: lv.km || "", resp: lv.encarregado || "", data: lv.data, hora: (lv.hora || "").slice(0, 5),
            inspetor: lv.inspetor || "", lat: lv.lat, lon: lv.lon, gpsFonte: lv.gps_fonte || undefined, obs: lv.obs || "" },
       a,
+      prazoRegra: lv.prazo_regra || null,
       final: { n: lv.ordem, num: lv.numero, codigo: lv.codigo, em: lv.concluida_em, dono: lv.usuario_id, emitida: lv.emissao || (lv.concluida_em ? new Date(lv.concluida_em).toLocaleDateString("sv-SE") : lv.data), rev: lv.revisao || 0, revisada: lv.revisada_em || undefined, sync: { ok: true, em: lv.atualizada_em } }
     };
     ls.set(STORE_KEY, S);
@@ -1355,7 +1386,7 @@ async function dadosWord(codigo){
   const imgs = async (ids) => { const o = []; for (const id of ids || []) { const im = await LVWord.carregarImg(await fotoGet(id)); if (im) o.push(im); } return o; };
   const aps = [];
   for (const a of S.a) aps.push({ tema: temaDe(a), descricao: a.desc, sugestao: eObs(a) ? a.sug : "", gravidade: a.grav,
-    prazo: eObs(a) && a.prazo !== "" && a.prazo != null ? (Number(a.prazo) === 0 ? `mesmo dia · ${dataBR(emissaoISO())}` : `${a.prazo} dia${Number(a.prazo) === 1 ? "" : "s"} · até ${dataBR(somaDias(emissaoISO(), a.prazo))}`) : "",
+    prazo: eObs(a) && a.prazo !== "" && a.prazo != null ? (Number(a.prazo) === 0 ? `mesmo dia · ${dataBR(emissaoISO())}` : `${rotDias(a.prazo)} · até ${dataBR(somaDias(emissaoISO(), a.prazo))}`) : "",
     fotos: await imgs(a.fotos) });
   return { codigo, rev: infoRevisao().rev, titulo: "Registro avulso · SST", subtitulo: "Supervisão de SST · SP-123 · Inspeção sem pauta fixa",
     campos: [["Projeto", nomeProjeto()],["Executora", S.h.executora],["Frente / Atividade", valorAtividade()],["Local", valorPonto()],
@@ -1445,22 +1476,19 @@ async function gerarPDF(codigo){
   const gcorDe = (g) => ({ "Baixa":[[227,240,255],[20,83,154]], "Média":[[255,241,204],[138,90,0]], "Alta":[[253,226,225],[170,17,17]], "Crítica":[[198,40,40],[255,255,255]] }[g]);
 
   for (let i = 0; i < S.a.length; i++) {
-    const a = S.a[i]; const fotos = a.fotos || [];
+    const a = S.a[i]; const fotos = (a.fotos || []).slice(0, 3);   // Rev. 9 (v3c): até 3 fotos, numa linha abaixo do texto
     const temFoto = fotos.length > 0;
-    const fx = M + 3, fw = 48, fh = 36;
-    const tx = temFoto ? fx + fw + 5 : M + 4; const tw = W - M - 3 - tx;
+    const tx = M + 4; const tw = W - M - 3 - tx;
     const ob = eObs(a);
     const blocos = (ob ? [["DESCRIÇÃO", a.desc], ["RECOMENDAÇÃO DE CORREÇÃO", a.sug]] : [["DESCRIÇÃO DA AÇÃO EM CAMPO", a.desc]]).map(([r, t]) => [r, linhas(t, tw, 8.5)]);
-    const th = 10 + blocos.reduce((s, [, l]) => s + 3.5 + l.length * LH(8.5) + 1, 0) + (ob ? 7 : 2);
-    const extras = fotos.slice(1);
-    const extraRows = Math.ceil(extras.length / 3);
-    const hCard = Math.max(th, temFoto ? fh + 8 : 0) + extraRows * (fh + 6) + 3;
+    const th = 10 + blocos.reduce((s, [, l]) => s + 3.5 + l.length * LH(8.5) + 1, 0) + (ob || temFoto ? 7 : 4);
+    const fwRow = W - M - 4 - tx, sw = (fwRow - 8) / 3, sh = sw * 0.75;
+    const hCard = th + (temFoto ? sh + 6 : 0) + 3;
     garante(hCard + 2);
     const y0 = y + 1.5;
     pdf.setDrawColor(221,221,224); pdf.setLineWidth(0.25); pdf.rect(M, y0, CW, hCard);
     pdf.setFillColor(...(ob ? [198,40,40] : [59,91,219])); pdf.rect(M, y0, 1.2, hCard, "F");
     const num = String(i+1).padStart(2,"0");
-    if (temFoto) await fotoBox(fotos[0], fx, y0 + 3, fw, fh, `Foto ${num}-A`);
     let yy = y0 + 5.5;
     font(9.5, "bold"); const tt = `${ob ? "OBS" : "Registro de ação"} · Apontamento ${num}`; pdf.text(tt, tx, yy); const ttw = pdf.getTextWidth(tt);
     font(8, "normal", [110,110,115]); pdf.text(linhas("· " + temaDe(a), tw - ttw - 4, 8)[0] || "", tx + ttw + 2, yy);
@@ -1469,15 +1497,9 @@ async function gerarPDF(codigo){
     if (ob) {
     const gc = gcorDe(a.grav); font(8.5, "bold"); const gt = `Criticidade: ${a.grav}`; const gw = pdf.getTextWidth(gt) + 4;
     pdf.setFillColor(...gc[0]); pdf.roundedRect(tx, yy - 1, gw, 5, 0.8, 0.8, "F"); font(8.5, "bold", gc[1]); pdf.text(gt, tx + 2, yy + 2.6);
-    font(8.5, "bold"); pdf.text(Number(a.prazo) === 0 ? `Prazo: mesmo dia · ${dataBR(emissaoISO())}` : `Prazo: ${a.prazo} dia${Number(a.prazo) === 1 ? "" : "s"} · até ${dataBR(somaDias(emissaoISO(), a.prazo))}`, tx + gw + 4, yy + 2.6);
+    font(8.5, "bold"); pdf.text(Number(a.prazo) === 0 ? `Prazo: mesmo dia · ${dataBR(emissaoISO())}` : `Prazo: ${rotDias(a.prazo)} · até ${dataBR(somaDias(emissaoISO(), a.prazo))}`, tx + gw + 4, yy + 2.6);
     } else { font(8, "normal", [59,91,219]); pdf.text("Registro de ação em campo · sem pendência", tx, yy + 2.6); }
-    if (extras.length) {
-      let ey = y0 + Math.max(th, fh + 8);
-      for (let k = 0; k < extras.length; k++) {
-        const col = k % 3, row = Math.floor(k / 3);
-        await fotoBox(extras[k], fx + col * (fw + 5), ey + row * (fh + 6), fw, fh, `Foto ${num}-${String.fromCharCode(66 + k)}`);
-      }
-    }
+    if (temFoto) { const fy = y0 + th + 1; for (let k = 0; k < fotos.length; k++) await fotoBox(fotos[k], tx + k * (sw + 4), fy, sw, sh, fotos.length > 1 ? `Foto ${num}-${k + 1}` : `Foto ${num}`); }
     y = y0 + hCard + 1;
   }
 
@@ -1521,7 +1543,7 @@ $("#saved").textContent = S.final ? "finalizada: " + S.final.codigo : "";
 mostrarSituacao();
 if (MODO_TESTE) $("#faixaTeste").hidden = false;
 iniciarLogin();
-document.addEventListener("click", (e) => { if (e.target.closest("[data-irinicio]")) { try { salvar(); } catch {} location.href = "index.html?v=" + Date.now(); } });
+document.addEventListener("click", (e) => { if (e.target.closest("[data-irinicio]")) { try { gravarLocal(); } catch {} location.href = "index.html?v=" + Date.now(); } });
 </script>
 <script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
 

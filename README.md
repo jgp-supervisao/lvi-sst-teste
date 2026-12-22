@@ -248,3 +248,4 @@ No topo da tela inicial, o botão **⚙ Admin** abre:
 - Foto ou documento (PDF) num único botão.
 - Eixo da SP-123 (km 2 ao 46, eixo.js): escolha do km no mapa (kmpicker.js), km sugerido pelo GPS e pelo local, campo Sentido (Norte = km crescente, Sul = km decrescente), eixo e locais no Mapa das inspeções.
 - Banco: supabase/rev9.sql e rev9b.sql (já aplicados).
+- v3c: prazo em dias úteis (somar_dias_uteis no banco), até 3 fotos por OBS numa linha, temas da LVI selecionáveis, responsáveis com função/executora/e-mail (tabela listas_email), "Concluir e baixar PDF/Word".

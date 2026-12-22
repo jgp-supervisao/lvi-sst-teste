@@ -95,11 +95,13 @@
         bloco("DESCRIÇÃO", a.descricao); bloco("RECOMENDAÇÃO DE CORREÇÃO", a.sugestao);
         if (obs) det.push(p([t("Criticidade: ", { size: 16, color: "6E6E73" }), t(a.gravidade || "—", { size: 16, bold: true }), t("     Prazo: ", { size: 16, color: "6E6E73" }), t(a.prazo || "—", { size: 16, bold: true })], { after: 40 }));
         else det.push(p(t("Registro de ação em campo · sem pendência", { size: 16, color: "3B5BDB" }), { after: 40 }));
-        if (a.fotos?.length) det.push(p(a.fotos.flatMap((f, k) => k ? [t("   "), img(f, 220, 165)] : [img(f, 220, 165)]), { after: 40 }));
+        if (a.fotos?.length) det.push(p(a.fotos.slice(0, 3).flatMap((f, k) => k ? [t("  "), img(f, 196, 147)] : [img(f, 196, 147)]), { after: 40 }));
         lin.push(new TableRow({ cantSplit: true, children: [cel(det, { w: LARG, fill: obs ? "FDF3F3" : "F1F4FF" })] }));
       });
       if (lin.length) corpo.push(tabela([LARG], lin));
     } else {
+    // Rev. 9 (v3c): temas aplicados e os que ficaram fora
+    if (d.temasFora) corpo.push(tabela([LARG], [new TableRow({ children: [cel(p([t("Temas aplicados: ", { size: 16, bold: true }), t(d.temasFora.aplicados + " · ", { size: 16 }), t("Não aplicados nesta inspeção: ", { size: 16, bold: true }), t(d.temasFora.fora, { size: 16 })], { after: 0 }), { w: LARG })] })]));
     // Resultado da inspeção
     corpo.push(p([t("Resultado da inspeção", { size: 22, bold: true }), t(`   ${d.total} itens`, { size: 16, color: "8C8C91" })], { before: 240, after: 80, keepNext: true }));
     const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "NC · Não conforme"], [d.cont.NA, "NA · Não aplicável"], [d.conf, "Conformidade"]];
@@ -143,6 +145,15 @@
     let nObs = 0;
     for (const g of d.grupos) {
       const cg = { C: 0, CI: 0, NC: 0, NA: 0 }; g.itens.forEach((i) => { if (cg[i.resposta] != null) cg[i.resposta]++; });
+      // Rev. 9: tema todo NA sai recolhido, numa faixa cinza com NA (igual ao PDF)
+      if (g.itens.length && cg.NA === g.itens.length && !g.itens.some((i) => i.mantida != null || verifPorItem(i.item).length)) {
+        const n = g.itens.length;
+        corpo.push(tabela([LARG - 1100, 1100], [new TableRow({ children: [
+          cel(p([t(`${g.n}. ${g.nome}`, { size: 19, bold: true, color: "6E6E73" }), t(`     ${n} pergunta${n > 1 ? "s" : ""} não aplicáve${n > 1 ? "is" : "l"} · itens recolhidos`, { size: 14, color: "8C8C91" })], { after: 0 }), { w: LARG - 1100, fill: "F4F4F6", va: VerticalAlign.CENTER }),
+          cel(p(t("NA", { size: 16, bold: true, color: "FFFFFF" }), { align: AlignmentType.CENTER, after: 0 }), { w: 1100, fill: "6E6E73", va: VerticalAlign.CENTER })] })]));
+        corpo.push(p(t("", { size: 6 }), { after: 0 }));
+        continue;
+      }
       corpo.push(p([t(`${g.n}. ${g.nome}`, { size: 20, bold: true }), t(`     C ${cg.C} · CI ${cg.CI} · NC ${cg.NC} · NA ${cg.NA}`, { size: 14, color: "8C8C91" })], { before: 200, after: 60, keepNext: true }));
       const linhas = [];
       for (const it of g.itens) {
@@ -160,7 +171,7 @@
         } else if (it.resposta === "C" && it.conforme_desc) {
           const det = [p(t(`Item conforme · Item ${it.item}`, { size: 18, bold: true, color: "1B6E2D" }), { after: 40 }),
             p(t("O QUE ESTAVA CONFORME", { size: 13, bold: true, color: "8C8C91" }), { after: 0 }), p(t(it.conforme_desc, { size: 17 }), { after: 60 })];
-          if (it.fotos?.length) det.push(p(it.fotos.flatMap((f, i) => i ? [t("   "), img(f, 220, 165)] : [img(f, 220, 165)]), { after: 40 }));
+          if (it.fotos?.length) det.push(p(it.fotos.slice(0, 3).flatMap((f, i) => i ? [t("  "), img(f, 196, 147)] : [img(f, 196, 147)]), { after: 40 }));
           linhas.push(new TableRow({ cantSplit: true, children: [cel(det, { w: LARG, span: 3, fill: "F2FAF4" })] }));
         } else if (it.resposta === "NC" || it.resposta === "CI") {
           const det = [];
@@ -169,8 +180,9 @@
           bloco(it.resposta === "NC" ? "DESCRIÇÃO" : "DESCRIÇÃO DO DESVIO", it.descricao);
           bloco(it.resposta === "NC" ? "SUGESTÃO DE CORREÇÃO" : "AÇÕES CORRETIVAS ADOTADAS", it.resposta === "NC" ? it.sugestao : it.acoes);
           if (it.resposta === "NC" && (it.gravidade || it.prazo)) det.push(p([t("Gravidade: ", { size: 16, color: "6E6E73" }), t(it.gravidade || "—", { size: 16, bold: true }), t("     Prazo: ", { size: 16, color: "6E6E73" }), t(it.prazo || "—", { size: 16, bold: true })], { after: 60 }));
-          const fotos = [...(it.fotos || []).map((f) => [f, "Foto"]), ...(it.fotos_correcao || []).map((f) => [f, "Após a correção"])].filter(([f]) => f);
-          if (fotos.length) det.push(p(fotos.flatMap(([f], i) => i ? [t("   "), img(f, 220, 165)] : [img(f, 220, 165)]), { after: 40 }));
+          const _c = (it.fotos_correcao || []).filter(Boolean).slice(0, 2), _d = (it.fotos || []).filter(Boolean).slice(0, Math.min(2, 3 - _c.length));
+          const fotos = [..._d.map((f) => [f, "Desvio"]), ..._c.map((f) => [f, "Correção"])];
+          if (fotos.length) det.push(p(fotos.flatMap(([f], i) => i ? [t("  "), img(f, 196, 147)] : [img(f, 196, 147)]), { after: 40 }));
           linhas.push(new TableRow({ cantSplit: true, children: [cel(det, { w: LARG, span: 3, fill: it.resposta === "NC" ? "FDF3F3" : "FFFBEF" })] }));
         }
         for (const v of verifPorItem(it.item)) linhas.push(linhaVerif(v));
@@ -203,7 +215,14 @@
   // baixarFoto(path) deve devolver uma URL (blob: ou assinada) da foto no Storage.
   async function dadosDoBanco(lv, baixarFoto) {
     const br = (iso) => { if (!iso) return ""; const [y, m, dd] = String(iso).slice(0, 10).split("-"); return `${dd}/${m}/${y}`; };
-    const soma = (iso, dias) => { const x = new Date(iso + "T12:00:00"); x.setDate(x.getDate() + Number(dias)); return x.toISOString().slice(0, 10); };
+    const UTEIS = lv.prazo_regra === "uteis";   // Rev. 9 (v3c): prazo em dias úteis
+    const naoUtil = (dt) => { const w = dt.getUTCDay(); if (w === 0 || w === 6) return true; const md = String(dt.getUTCMonth() + 1).padStart(2, "0") + "-" + String(dt.getUTCDate()).padStart(2, "0");
+      if (["01-01","04-21","05-01","09-07","10-12","11-02","11-15","11-20","12-25"].includes(md)) return true;
+      const a = dt.getUTCFullYear(), b = Math.floor(a/100), c = a%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3), A = a%19, h = (19*A+b-d-g+15)%30, i = Math.floor(c/4), k = c%4, l = (32+2*e+2*i-h-k)%7, m = Math.floor((A+11*h+22*l)/451);
+      const p = Date.UTC(a, Math.floor((h+l-7*m+114)/31) - 1, ((h+l-7*m+114)%31) + 1); return [-48, -47, -2, 60].includes(Math.round((dt.getTime() - p) / 864e5)); };
+    const soma = (iso, dias) => { const x = new Date(iso + "T00:00:00Z"); dias = Number(dias); if (!UTEIS) { x.setUTCDate(x.getUTCDate() + dias); return x.toISOString().slice(0, 10); }
+      let n = 0; while (n < dias) { x.setUTCDate(x.getUTCDate() + 1); if (!naoUtil(x)) n++; } return x.toISOString().slice(0, 10); };
+    const rotD = (n) => `${n} dia${Number(n) === 1 ? "" : "s"}${UTEIS ? (Number(n) === 1 ? " útil" : " úteis") : ""}`;
     const imgs = async (lista) => { const o = []; for (const path of lista || []) { try { const im = await carregarImg(await baixarFoto(path)); if (im) o.push(im); } catch {} } return o; };
     const emis = lv.emissao || (lv.concluida_em ? new Date(lv.concluida_em).toLocaleDateString("sv-SE") : lv.data);
     const baseP = lv.emissao ? lv.emissao : lv.data;   // Rev. 9: prazo a partir da emissão (registros antigos: data da inspeção)
@@ -217,7 +236,7 @@
       for (const r of (lv.respostas || []).slice().sort((x, y) => (x.numero || 0) - (y.numero || 0))) {
         if (r.sugestao && cont[r.gravidade] != null) cont[r.gravidade]++;
         aps.push({ tema: r.tema, descricao: r.descricao, sugestao: r.sugestao, gravidade: r.gravidade,
-          prazo: r.sugestao && r.prazo_dias != null ? (Number(r.prazo_dias) === 0 ? `mesmo dia · ${br(baseP)}` : `${r.prazo_dias} dia${Number(r.prazo_dias) === 1 ? "" : "s"} · até ${br(soma(baseP, r.prazo_dias))}`) : "",
+          prazo: r.sugestao && r.prazo_dias != null ? (Number(r.prazo_dias) === 0 ? `mesmo dia · ${br(baseP)}` : `${rotD(r.prazo_dias)} · até ${br(r.prazo_limite || soma(baseP, r.prazo_dias))}`) : "",
           fotos: await imgs(r.fotos) });
       }
       return { codigo: lv.codigo, rev: lv.revisao || 0, titulo: "Registro avulso · SST", subtitulo: "Supervisão de SST · SP-123 · Inspeção sem pauta fixa",
@@ -228,7 +247,7 @@
       const n = r.grupo_num || Number(String(r.item).split(".")[0]);
       if (!mapa.has(n)) mapa.set(n, { n, nome: r.grupo, itens: [] });
       mapa.get(n).itens.push({ item: r.item, pergunta: r.pergunta, resposta: r.resposta, descricao: r.descricao, sugestao: r.sugestao, acoes: r.acoes, gravidade: r.gravidade,
-        prazo: r.resposta === "NC" && r.prazo_dias != null ? `${br(soma(baseP, r.prazo_dias))} (${r.prazo_dias} dias)` : "",
+        prazo: r.resposta === "NC" && r.prazo_dias != null ? `${br(soma(baseP, r.prazo_dias))} (${rotD(r.prazo_dias)})` : "",
         fotos: (r.resposta === "NC" || r.resposta === "CI" || (r.resposta === "C" && r.descricao)) ? await imgs(r.fotos) : [], fotos_correcao: r.resposta === "CI" ? await imgs(r.fotos_correcao) : [],
         conforme_desc: r.resposta === "C" && /^outros/i.test(String(r.pergunta || "").trim()) ? r.descricao : null,
         mantida: r.obs_mantida ? [].concat(r.obs_mantida).join(", ") : null });

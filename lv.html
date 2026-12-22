@@ -187,6 +187,7 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
     <p class="hint" style="margin:8px 0 0">Todas as perguntas começam como NA: marque só o que se aplica. Conformidade = (C + 0,5 × CI) ÷ (C + CI + NC) × 100; itens NA não entram no cálculo.</p>
   </section>
   <section class="card" id="reinspCard" hidden></section>
+  <section class="card" id="temasCard"></section>
   <div id="grupos"></div>
   <section class="card" id="obsCard">
     <h2>Observações gerais</h2>
@@ -692,7 +693,7 @@ function hojeISO(){ const d = new Date(); d.setMinutes(d.getMinutes() - d.getTim
 function agoraHM(){ return new Date().toTimeString().slice(0,5); }
 function novoEstado(){
   const prev = ls.get(STORE_KEY);
-  return {
+  return { prazoRegra: "uteis",
     id: "lv-" + Date.now().toString(36) + Math.random().toString(36).slice(2,6),
     h: { projeto: "", executora: "", atividade: "", atividade_outra: "", ponto: "", ponto_outro: "", km: "", resp: "", data: hojeISO(), hora: agoraHM(), inspetor: ls.get("lvsst_inspetor") || "", lat: null, lon: null, obs: "" },
     dono: (ls.get("lvsst_perfil") || {}).id || null,   // rascunho visível só para quem começou
@@ -774,13 +775,22 @@ try { navigator.storage?.persist?.(); } catch {}
 const ITENS = [];
 MODEL.grupos.forEach(([g, qs], gi) => qs.forEach((t, qi) => ITENS.push({ k: (gi+1) + "." + (qi+1), g: gi, grupo: g, t })));
 function resp(k){ return S.r[k] || (S.r[k] = {}); }
+// Rev. 9 (v3c): o inspetor escolhe os temas aplicados; os demais (S.fora) não aparecem nem contam. A numeração original é mantida.
+const temaAtivo = (gi) => !(S.fora || []).includes(gi);
+const ATIVOS = () => ITENS.filter((i) => temaAtivo(i.g));
+const temaTravado = (gi) => ITENS.some((i) => i.g === gi && (verifsDo(i.k).length || S.r[i.k]?.mantida));
+function foraDeRespostas(lista, mapaK){
+  if (!Array.isArray(lista) || !lista.length) return [];
+  const com = new Set(lista.filter((x) => x.resposta).map((x) => Number(String(mapaK ? mapaK(x.item) : x.item).split(".")[0]) - 1));
+  return MODEL.grupos.map((_, gi) => gi).filter((gi) => !com.has(gi));
+}
 // Rev7: as perguntas "Outros?" respondidas com C pedem a descrição do que estava conforme (foto opcional)
 const OUTROS = new Set(ITENS.filter((i) => /^outros/i.test(i.t.trim())).map((i) => i.k));
 const okOutros = (k, r) => r?.v === "C" && OUTROS.has(k);
 
 function contagens(){
   const c = { C:0, NC:0, NA:0, CI:0 };
-  ITENS.forEach((i) => { const v = S.r[i.k]?.v; if (v) c[v]++; });
+  ATIVOS().forEach((i) => { const v = S.r[i.k]?.v; if (v) c[v]++; });
   return c;
 }
 function conformidade(c){ const base = c.C + c.CI + c.NC; return base ? (c.C + 0.5*c.CI) / base * 100 : null; }
@@ -819,7 +829,22 @@ let JA_ENVIADO = null;   // Rev. 9: registro já existente no banco com este id
 function emissaoISO(){ return S.final?.emitida || hojeISO(); }
 function infoRevisao(){ const f = S.final || {}; const rev = f.rev || 0;
   return { emi: dataBR(emissaoISO()), rev, txt: rev ? `Rev. ${rev} · corrigida em ${dataBR(f.revisada || hojeISO())}` : "Rev. 0 · emissão inicial" }; }
-function somaDias(iso, dias){ const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + Number(dias)); return d.toISOString().slice(0,10); }
+/* Rev. 9 (v3c): prazo em dias úteis (seg–sex, sem feriados nacionais, Carnaval e Corpus Christi). Só registros novos (S.prazoRegra = "uteis"). */
+function pascoaISO(a){ const b = Math.floor(a/100), c = a%100, d = Math.floor(b/4), e = b%4, f = Math.floor((b+8)/25), g = Math.floor((b-f+1)/3), A = a%19,
+  h = (19*A+b-d-g+15)%30, i = Math.floor(c/4), k = c%4, l = (32+2*e+2*i-h-k)%7, m = Math.floor((A+11*h+22*l)/451), mes = Math.floor((h+l-7*m+114)/31), dia = ((h+l-7*m+114)%31)+1;
+  return new Date(Date.UTC(a, mes-1, dia)); }
+function diaNaoUtil(dt){ const w = dt.getUTCDay(); if (w === 0 || w === 6) return true;
+  const md = String(dt.getUTCMonth()+1).padStart(2,"0") + "-" + String(dt.getUTCDate()).padStart(2,"0");
+  if (["01-01","04-21","05-01","09-07","10-12","11-02","11-15","11-20","12-25"].includes(md)) return true;
+  const p = pascoaISO(dt.getUTCFullYear()).getTime(), dd = Math.round((dt.getTime() - p) / 864e5);
+  return [-48, -47, -2, 60].includes(dd); }
+function prazoUteis(){ return (typeof S !== "undefined" && S && S.prazoRegra === "uteis"); }
+function somaDias(iso, dias){
+  dias = Number(dias); const d = new Date(iso + "T00:00:00Z");
+  if (!prazoUteis()) { d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0,10); }
+  let k = 0; while (k < dias) { d.setUTCDate(d.getUTCDate() + 1); if (!diaNaoUtil(d)) k++; }
+  return d.toISOString().slice(0,10); }
+function rotDias(n){ n = Number(n); const u = prazoUteis(); return `${n} dia${n === 1 ? "" : "s"}${u ? (n === 1 ? " útil" : " úteis") : ""}`; }
 
 function faltando(k){
   const r = S.r[k] || {}; const f = [];
@@ -952,11 +977,66 @@ function valorAtividade(){ return S.h.atividade === "__outra" ? S.h.atividade_ou
 function valorPonto(){ return S.h.ponto === "__outro" ? S.h.ponto_outro : S.h.ponto; }
 function nomeProjeto(){ return (MODEL.projetos.find((p) => p.id === S.h.projeto) || {}).nome || ""; }
 
+/* ---------- Rev. 9 (v3c): temas desta inspeção ---------- */
+function montarTemas(){
+  const c = $("#temasCard"); if (!c) return;
+  const tot = MODEL.grupos.length, nAt = MODEL.grupos.filter((_, gi) => temaAtivo(gi)).length;
+  const bloq = !!(S.final && !S.editando);
+  c.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center"><h2 style="margin:0">Temas desta inspeção</h2><span class="hint">${nAt} de ${tot}</span></div>
+    <p class="hint" style="margin:4px 0 8px">Desmarque os temas que não serão aplicados nesta visita. Eles somem da lista, do PDF e do Word; a numeração dos demais não muda.</p>
+    ${bloq ? "" : `<div class="row" style="gap:6px;margin-bottom:6px"><button type="button" class="btn sec sm" data-temas="todos">Marcar todos</button><button type="button" class="btn sec sm" data-temas="nenhum">Desmarcar todos</button></div>`}
+    ${MODEL.grupos.map(([g, qs], gi) => { const tr = temaTravado(gi);
+      return `<label style="display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid var(--line,#eee);${temaAtivo(gi) ? "" : "color:#999"}">
+      <input type="checkbox" data-tema="${gi}" ${temaAtivo(gi) ? "checked" : ""} ${bloq || (tr && temaAtivo(gi)) ? "disabled" : ""} style="width:20px;height:20px">
+      <span style="flex:1">${gi + 1}. ${esc(g)}${tr ? ' <small class="hint">(tem OBS em verificação)</small>' : ""}</span><small class="hint">${qs.length}</small></label>`; }).join("")}`;
+}
+// linha do cabeçalho do PDF/Word: temas aplicados e os que ficaram de fora
+function linhaTemas(){
+  const fora = MODEL.grupos.map((_, gi) => gi).filter((gi) => !temaAtivo(gi));
+  if (!fora.length) return null;
+  const ap = MODEL.grupos.map((_, gi) => gi).filter(temaAtivo);
+  return { aplicados: `${ap.map((g) => g + 1).join(", ")} (${ap.length} de ${MODEL.grupos.length})`, fora: fora.map((gi) => `${gi + 1}. ${MODEL.grupos[gi][0]}`).join("; ") };
+}
+function temRespostaReal(gi){ return ITENS.some((i) => { if (i.g !== gi) return false; const r = S.r[i.k] || {}; return (r.v && r.v !== "NA") || (r.desc || "").trim() || (r.fotos || []).length || (r.fotos2 || []).length; }); }
+function aplicarTemasUI(){
+  document.querySelectorAll("#grupos details.grp").forEach((d) => { d.hidden = !temaAtivo(Number(d.dataset.g)); });
+  ITENS.forEach((i) => pintar(i.k));
+  montarTemas(); atualizarBarra();
+}
+function definirTema(gi, ativo, semPergunta){
+  const f = new Set(S.fora || []);
+  if (ativo) f.delete(gi);
+  else {
+    if (temaTravado(gi)) return false;
+    if (!semPergunta && temRespostaReal(gi) && !confirm(`O tema ${gi + 1}. ${MODEL.grupos[gi][0]} tem respostas preenchidas. Tirar mesmo assim? As respostas e fotos desse tema serão apagadas.`)) return false;
+    ITENS.filter((i) => i.g === gi).forEach((i) => { const r = S.r[i.k] || {}; [...(r.fotos || []), ...(r.fotos2 || [])].forEach((id) => fotoDel(id).catch(() => {})); S.r[i.k] = S.g ? {} : { v: "NA" }; });
+    f.add(gi);
+  }
+  S.fora = [...f].sort((a, b) => a - b);
+  return true;
+}
+document.addEventListener("change", (e) => {
+  const cb = e.target.closest("[data-tema]"); if (!cb) return;
+  const gi = Number(cb.dataset.tema);
+  if (!definirTema(gi, cb.checked)) { cb.checked = !cb.checked; return; }
+  salvar(); aplicarTemasUI();
+});
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-temas]"); if (!b) return;
+  if (b.dataset.temas === "todos") { S.fora = []; }
+  else {
+    const alvo = MODEL.grupos.map((_, gi) => gi).filter((gi) => temaAtivo(gi) && !temaTravado(gi));
+    if (alvo.some(temRespostaReal) && !confirm("Há temas com respostas preenchidas. Desmarcar todos mesmo assim? As respostas e fotos desses temas serão apagadas.")) return;
+    alvo.forEach((gi) => definirTema(gi, false, true));
+  }
+  salvar(); aplicarTemasUI();
+});
+
 /* ---------- grupos e perguntas ---------- */
 function montarGrupos(){
   const wrap = $("#grupos");
   wrap.innerHTML = MODEL.grupos.map(([g, qs], gi) => `
-    <details class="grp" data-g="${gi}">
+    <details class="grp" data-g="${gi}"${temaAtivo(gi) ? "" : " hidden"}>
       <summary><span>${gi+1}. ${esc(g)}</span><span class="cnt" id="cnt${gi}"></span></summary>
       <button type="button" class="btn sec sm manterg" data-manterg="${gi}" hidden></button>
       ${qs.map((t, qi) => { const k = (gi+1)+"."+(qi+1); return `
@@ -985,7 +1065,8 @@ function montarGrupos(){
     if (na) { const gi = Number(na.dataset.na); ITENS.filter((i) => i.g === gi && !S.r[i.k]?.v).forEach((i) => { resp(i.k).v = "NA"; pintar(i.k); }); salvar(); }
   });
   ITENS.forEach((i) => pintar(i.k));
-  const primeiroAberto = MODEL.grupos.findIndex((_, gi) => ITENS.some((i) => i.g === gi && !S.r[i.k]?.v));
+  montarTemas();
+  const primeiroAberto = MODEL.grupos.findIndex((_, gi) => temaAtivo(gi) && ITENS.some((i) => i.g === gi && !S.r[i.k]?.v));
   const det = wrap.querySelector(`details[data-g="${Math.max(0, primeiroAberto)}"]`); if (det) det.open = true;
 }
 function pintar(k){
@@ -1070,15 +1151,24 @@ function mostrarFaltando(k){
   if (mostrarFaltas) document.getElementById("q" + k.replace(".","_"))?.classList.toggle("falta", !S.r[k]?.v || f.length > 0);
   atualizarGrupo(ITENS.find((i) => i.k === k).g);
 }
+// Rev. 9 (v3c): até 3 fotos por OBS; na CI, até 3 no total (desvio até 2, correção até 2)
+function limiteFotos(k, campo){
+  const r = resp(k);
+  if (r.v === "CI") { const outro = (campo === "fotos2" ? r.fotos : r.fotos2) || []; return Math.max(1, Math.min(2, 3 - Math.min(2, outro.length))); }
+  return 3;
+}
 async function renderFotos(k){
   const d = document.getElementById("d" + k.replace(".","_"));
   for (const box of d.querySelectorAll("[data-fotos]")) {
     const campo = box.dataset.fotos;
     const ids = resp(k)[campo] || [];
+    const lim = limiteFotos(k, campo), cheio = ids.length >= lim;
     const thumbs = await Promise.all(ids.map(async (id) => thumbHtml(id, await fotoGet(id))));
-    box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*,application/pdf" multiple></label>`;
+    box.innerHTML = thumbs.join("") + (cheio ? `<span class="hint" style="align-self:center">Limite de ${lim} foto${lim === 1 ? "" : "s"} aqui${resp(k).v === "CI" ? " (até 3 no total: 2 do desvio + 1 da correção, ou 1 + 2)" : ""}.</span>` : `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*,application/pdf" multiple></label>`);
     box.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async (e) => {
-      const files = [...e.target.files]; if (!files.length) return;
+      let files = [...e.target.files]; if (!files.length) return;
+      const livre = limiteFotos(k, campo) - (resp(k)[campo] || []).length;
+      if (files.length > livre) { alert(`Só cabem mais ${Math.max(0, livre)} foto(s) aqui. As demais foram ignoradas.`); files = files.slice(0, Math.max(0, livre)); }
       for (const file of files) {
         try {
           const url = await comprimir(file);
@@ -1120,10 +1210,11 @@ function atualizarGrupo(gi){
 }
 function atualizarBarra(){
   const c = contagens(); const n = c.C + c.NC + c.NA + c.CI;
-  $("#stResp").textContent = `${n}/${ITENS.length}`;
+  const nA = ATIVOS().length, nT = MODEL.grupos.filter((_, gi) => temaAtivo(gi)).length;
+  $("#stResp").textContent = `${n}/${nA}`;
   $("#stPct").textContent = fmtPct(conformidade(c));
   $("#rC").textContent = c.C; $("#rCI").textContent = c.CI; $("#rNC").textContent = c.NC; $("#rNA").textContent = c.NA;
-  $("#rPct").textContent = fmtPct(conformidade(c)); $("#resItens").textContent = `${ITENS.length} itens`;
+  $("#rPct").textContent = fmtPct(conformidade(c)); $("#resItens").textContent = `${nA} itens · ${nT} tema${nT === 1 ? "" : "s"}`;
 }
 
 /* ---------- Rev7 · Reinspeção ----------
@@ -1265,12 +1356,14 @@ async function abrirReinspecao(baseId){
       novo.g[k] = { v: x.resposta, desc: x.descricao || "", sug: x.sugestao || "", acoes: x.acoes || "", grav: x.gravidade || "", nc_id: nc?.id || null, nc_status: nc?.status || null };
     }
     novo.base = { id: base.id, codigo: base.codigo, data: base.data, local: base.local };
+    novo.fora = foraDeRespostas(base.respostas, (it) => mapa(it, base.modelo));   // Rev. 9 (v3c): mesmos temas da LVI anterior
     novo.verif = (abertas || []).map((x) => {
       const k = x.tipo_inspecao === "LV" && !x.importada ? mapa(x.item, modelo[x.lv_id]) : null;
       return { nc_id: x.id, codigo: x.codigo, lv_codigo: x.codigo_lv, data: x.data, item: k && ITENS.some((i) => i.k === k) ? k : null,
         pergunta: x.pergunta, grupo: x.grupo, descricao: x.descricao, sugestao: x.sugestao, gravidade: x.gravidade, status: x.status,
         prazo_limite: x.prazo_limite, situacao: null, texto: "", fotos: [], grav: "", prazo: "" };
     });
+    novo.fora = (novo.fora || []).filter((gi) => !(novo.verif || []).some((v) => v.item && Number(v.item.split(".")[0]) - 1 === gi));   // tema com OBS a verificar fica sempre
     novo.alterado = new Date().toISOString();
     S = novo; ls.set(STORE_KEY, S); limpar(); location.reload();
   } catch (e) {
@@ -1289,16 +1382,17 @@ function validar(){
   if (!S.h.data) cab("Data");
   if (!S.h.inspetor?.trim()) cab("Inspetor");
   if (S.h.km && !/^\d{1,3}\+\d{3}$/.test(S.h.km.trim())) cab("Km no formato 000+000");
-  const semResp = ITENS.filter((i) => !S.r[i.k]?.v).map((i) => i.k);
+  if (!ATIVOS().length) e.push({ t: "Nenhum tema marcado em “Temas desta inspeção”", k: "temas" });
+  const semResp = ATIVOS().filter((i) => !S.r[i.k]?.v).map((i) => i.k);
   if (semResp.length) e.push({ t: `${semResp.length} pergunta${semResp.length > 1 ? "s" : ""} sem resposta: ${semResp.slice(0,12).join(", ")}${semResp.length > 12 ? "…" : ""}`, k: semResp[0] });
-  ITENS.forEach((i) => { const f = faltando(i.k); if (f.length) e.push({ t: `Item ${i.k} (${S.r[i.k].v}): falta ${f.join(", ")}`, k: i.k }); });
+  ATIVOS().forEach((i) => { const f = faltando(i.k); if (f.length) e.push({ t: `Item ${i.k} (${S.r[i.k].v}): falta ${f.join(", ")}`, k: i.k }); });
   (S.verif || []).forEach((v) => { const f = faltaVerif(v); if (f.length) e.push({ t: `Verificação da OBS ${v.codigo}: falta ${f.join(", ")}`, k: v.item || "reinsp" }); });
   if (S.g && semResp.length) e.push({ t: "Reinspeção: as respostas em cinza (da LVI anterior) só contam depois de confirmadas com “Manter” ou respondidas de novo.", k: semResp[0] });
   return e;
 }
 let mostrarFaltas = false;
 function marcarSemResposta(){
-  ITENS.forEach((i) => { const q = document.getElementById("q" + i.k.replace(".","_")); if (q) q.classList.toggle("falta", mostrarFaltas && (!S.r[i.k]?.v || faltando(i.k).length > 0)); });
+  ATIVOS().forEach((i) => { const q = document.getElementById("q" + i.k.replace(".","_")); if (q) q.classList.toggle("falta", mostrarFaltas && (!S.r[i.k]?.v || faltando(i.k).length > 0)); });
 }
 function irPara(k){
   $("#modal").classList.remove("open");
@@ -1338,14 +1432,15 @@ function abrirFinalizar(){
       <p class="hint" id="mHintOrdem">Sem internet, confira o último número usado e se outro inspetor já registrou inspeção nesta data. O sufixo -2, -3… só aparece a partir da 2ª inspeção do dia.</p>
       <p>Código: <span class="code" id="mCodigo"></span></p>
       <div class="actions">
-        <button class="btn" id="mGerar" type="button">Concluir e gerar PDF</button>
+        <button class="btn" id="mGerar" type="button">📤 Concluir e compartilhar PDF</button>
+        <div style="display:flex;gap:8px"><button class="btn sec" id="mGerarPdf" type="button" style="flex:1">⬇ Concluir e baixar PDF</button><button class="btn sec" id="mGerarWord" type="button" style="flex:1">📄 Concluir e baixar Word</button></div>
         <button class="btn sec" id="mFechar" type="button">Voltar ao preenchimento</button>
         <button class="btn sec" type="button" data-irinicio>Voltar ao painel (fica como rascunho)</button>
       </div><p class="hint" id="mMsg"></p>`}`;
   $("#modal").classList.add("open");
   $("#mFechar").onclick = () => $("#modal").classList.remove("open");
   sh.querySelectorAll("[data-ir]").forEach((a) => a.onclick = () => irPara(a.dataset.ir));
-  if ($("#mIr")) $("#mIr").onclick = () => irPara(ITENS.find((i) => !S.r[i.k]?.v || faltando(i.k).length).k);
+  if ($("#mIr")) $("#mIr").onclick = () => irPara(ATIVOS().find((i) => !S.r[i.k]?.v || faltando(i.k).length).k);
   const ordem = $("#mOrdem");
   if (ordem) {
     const num = $("#mNum");
@@ -1373,12 +1468,14 @@ function abrirFinalizar(){
         }).catch(() => {});
       }).catch(() => {});
     }
-    $("#mGerar").onclick = () => { if (validar().length) { abrirFinalizar(); return; } gerarECompartilhar(Math.max(1, Number(ordem.value) || 1), Math.max(1, Number(num.value) || 1)); };
+    const ir = (modo) => { if (validar().length) { abrirFinalizar(); return; } gerarECompartilhar(Math.max(1, Number(ordem.value) || 1), Math.max(1, Number(num.value) || 1), modo); };
+    $("#mGerar").onclick = () => ir("share"); $("#mGerarPdf").onclick = () => ir("pdf"); $("#mGerarWord").onclick = () => ir("word");
   }
 }
-async function gerarECompartilhar(n, num){
+async function gerarECompartilhar(n, num, modo = "share"){
   const msg = $("#mMsg"); const btn = $("#mGerar");
-  btn.disabled = true; msg.textContent = "Gerando PDF…";
+  btn.disabled = true; ["#mGerarPdf", "#mGerarWord"].forEach((s) => { const b = $(s); if (b) b.disabled = true; });
+  msg.textContent = "Gerando PDF…";
   try {
     const codigo = codigoLV(n, num);
     const _ant = S.final || JA_ENVIADO, _mudou = !!(_ant && S.alterado && S.alterado > (_ant.em || "")); const _rev = { emitida: _ant?.emitida || (_ant?.em ? new Date(_ant.em).toLocaleDateString("sv-SE") : hojeISO()), rev: (_ant?.rev || 0) + (_mudou ? 1 : 0), revisada: _mudou ? hojeISO() : _ant?.revisada };
@@ -1398,12 +1495,12 @@ async function gerarECompartilhar(n, num){
     mostrarEtapa();
     const envP = enviarComTentativas(blob);
     let compartilhou = false;
-    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    if (modo === "share" && navigator.canShare && navigator.canShare({ files: [file] })) {
       try { await navigator.share({ files: [file], title: codigo, text: `${codigo} · ${nomeProjeto()} · ${valorPonto()}` }); compartilhou = true; }
       catch (e) { if (e.name === "AbortError") { msg.textContent = "Compartilhamento cancelado. O PDF continua disponível."; } }
     }
-    if (!compartilhou) baixar(blob, nome);
-    base = compartilhou ? "PDF compartilhado." : "PDF baixado. Envie pelo WhatsApp a partir da pasta Downloads.";
+    if (modo === "word") { try { await baixarWord(null); base = "Word baixado."; } catch { base = "Não foi possível gerar o Word; use “Baixar em Word” abaixo."; } }
+    else { if (!compartilhou) baixar(blob, nome); base = compartilhou ? "PDF compartilhado." : "PDF baixado. Envie pelo WhatsApp a partir da pasta Downloads."; }
     mostrarEtapa();
     const env = await envP; AO_ENVIO = null;
     msg.innerHTML = base + (env.ok ? " <b style='color:var(--c)'>✓ Registrada no banco de dados.</b>" : ` <b style='color:var(--nc)'>⚠ Não enviada ao banco: ${esc(env.msg)}</b> Use “Enviar ao banco” na faixa verde.`);
@@ -1417,7 +1514,7 @@ async function gerarECompartilhar(n, num){
     const fe = $("#mFechar"); if (fe) { fe.textContent = "Voltar ao painel"; fe.onclick = voltarPainel; acts.appendChild(fe); }
   } catch (e) {
     msg.textContent = "Erro ao gerar o PDF: " + (e.message || e);
-  } finally { btn.disabled = false; }
+  } finally { btn.disabled = false; ["#mGerarPdf", "#mGerarWord"].forEach((s) => { const b = $(s); if (b) b.disabled = false; }); }
 }
 function baixar(blob, nome){
   const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome;
@@ -1457,7 +1554,7 @@ function resumo(st){
   const local = st.h.ponto === "__outro" ? st.h.ponto_outro : st.h.ponto;
   const proj = (MODEL.projetos.find((p) => p.id === st.h.projeto) || {}).nome || "";
   const quando = st.alterado ? new Date(st.alterado).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
-  return { titulo: `${dataBR(st.h.data)} · ${local || "local não informado"}`, sub: `${proj} · ${n}/${ITENS.length} respondidas${quando ? " · alterado " + quando : ""}` };
+  return { titulo: `${dataBR(st.h.data)} · ${local || "local não informado"}`, sub: `${proj} · ${n}/${ITENS.filter((x) => !(st.fora || []).includes(x.g)).length} respondidas${quando ? " · alterado " + quando : ""}` };
 }
 function guardarAtual(){
   // Guarda a LV da tela na lista de rascunhos (se tiver algo preenchido e não estiver concluída).
@@ -1751,10 +1848,10 @@ async function dadosWord(codigo){
   const coord = S.h.lat != null ? `${S.h.lat.toFixed(6)}, ${S.h.lon.toFixed(6)}` : "—";
   const grupos = MODEL.grupos.map(([nome], gi) => ({ n: gi + 1, nome, itens: [] }));
   const imgs = async (ids) => { const o = []; for (const id of ids || []) { const im = await LVWord.carregarImg(await fotoGet(id)); if (im) o.push(im); } return o; };
-  for (const it of ITENS) {
+  for (const it of ATIVOS()) {
     const r = S.r[it.k] || {};
     grupos[it.g].itens.push({ item: it.k, pergunta: it.t, resposta: r.v, descricao: r.desc, sugestao: r.sug, acoes: r.acoes, gravidade: r.grav,
-      prazo: r.v === "NC" && r.prazo ? `${dataBR(somaDias(emissaoISO(), r.prazo))} (${r.prazo} dias)` : "",
+      prazo: r.v === "NC" && r.prazo ? `${dataBR(somaDias(emissaoISO(), r.prazo))} (${rotDias(r.prazo)})` : "",
       fotos: (r.v === "NC" || r.v === "CI" || okOutros(it.k, r)) ? await imgs(r.fotos) : [], fotos_correcao: r.v === "CI" ? await imgs(r.fotos2) : [],
       conforme_desc: okOutros(it.k, r) ? r.desc : null, mantida: r.mantida ? (r.mantidaCod || "") : null });
   }
@@ -1762,7 +1859,7 @@ async function dadosWord(codigo){
     campos: [["Projeto", nomeProjeto()],["Executora", S.h.executora],["Frente / Atividade", valorAtividade()],["Local", valorPonto()],
              ["Km", (S.h.km || "—") + (S.h.sentido ? " · sentido " + S.h.sentido : "")],["Data da inspeção", dataBR(S.h.data)],["Hora", S.h.hora || "—"],["Inspetor", S.h.inspetor],["Encarregado", S.h.resp || "—"],["Coordenada", coord],
              ["Emissão inicial", infoRevisao().emi],["Revisão do documento", infoRevisao().txt]],
-    cont: c, conf: fmtPct(conformidade(c)), total: ITENS.length, grupos, obs: S.h.obs,
+    cont: c, conf: fmtPct(conformidade(c)), total: ATIVOS().length, grupos: grupos.filter((g) => temaAtivo(g.n - 1)), temasFora: linhaTemas(), obs: S.h.obs,
     base: S.base?.codigo || null,
     verificacoes: await Promise.all(verifsPdf().map(async (v) => ({ ...v, fotos: await imgs(v.fotos) }))) };
 }
@@ -1797,7 +1894,7 @@ function montarPayload(pdfPath, caminho){
   const fts = (ids) => (ids || []).map((id) => caminho[id]).filter(Boolean);
   const num = (v) => (v === "" || v == null || isNaN(Number(v))) ? null : Number(v);
   const pad = (k) => k.split(".").map((x) => x.padStart(2, "0")).join(".");
-  const respostas = ITENS.map((i) => { const r = S.r[i.k] || {};
+  const respostas = ATIVOS().map((i) => { const r = S.r[i.k] || {};
     const mant = r.mantida ? verifsDo(i.k).map(([v]) => v).filter((v) => v.situacao === "persiste" || v.situacao === "parcial") : [];
     return {
     item: i.k, grupo_num: i.g + 1, grupo: i.grupo, pergunta: i.t, resposta: r.v || null,
@@ -1818,7 +1915,7 @@ function montarPayload(pdfPath, caminho){
   return {
     id: S.id, tipo: "LV", teste: MODO_TESTE, codigo: S.final.codigo, numero: S.final.num, ordem: S.final.n, emissao: S.final.emitida || null, revisao: S.final.rev || 0, revisada_em: S.final.revisada || null, modelo: MODEL.modelo,
     projeto_id: S.h.projeto, projeto: nomeProjeto(), executora: S.h.executora,
-    atividade: valorAtividade(), local: valorPonto(), km: S.h.km || null, sentido: S.h.sentido || null, encarregado: S.h.resp || null,
+    atividade: valorAtividade(), local: valorPonto(), km: S.h.km || null, sentido: S.h.sentido || null, prazo_regra: S.prazoRegra || null, encarregado: S.h.resp || null,
     data: S.h.data, hora: S.h.hora || null, inspetor: S.h.inspetor,
     lat: S.h.lat, lon: S.h.lon, gps_fonte: S.h.gpsFonte || null, obs: S.h.obs || null,
     qtd_c: c.C, qtd_ci: c.CI, qtd_nc: c.NC, qtd_na: c.NA, conformidade: pc == null ? null : Number(pc.toFixed(1)),
@@ -1940,6 +2037,8 @@ async function abrirParaEdicao(id){
            km: lv.km || "", resp: lv.encarregado || "", data: lv.data, hora: (lv.hora || "").slice(0, 5),
            inspetor: lv.inspetor || "", lat: lv.lat, lon: lv.lon, gpsFonte: lv.gps_fonte || undefined, obs: lv.obs || "" },
       r,
+      fora: foraDeRespostas(lv.respostas),
+      prazoRegra: lv.prazo_regra || null,
       final: { n: lv.ordem, num: lv.numero, codigo: lv.codigo, em: lv.concluida_em, dono: lv.usuario_id, emitida: lv.emissao || (lv.concluida_em ? new Date(lv.concluida_em).toLocaleDateString("sv-SE") : lv.data), rev: lv.revisao || 0, revisada: lv.revisada_em || undefined, sync: { ok: true, em: lv.atualizada_em } },
       editando: true,
       ...(lv.base_lv_id ? { baseId: lv.base_lv_id, verifSnap: lv.verificacoes || [] } : {}),
@@ -1999,7 +2098,14 @@ async function gerarPDF(codigo){
   // Resultado da inspeção (logo após o cabeçalho)
   garante(32);
   pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.5); pdf.line(M, y, W - M, y); y += 5;
-  font(10.5, "bold"); pdf.text("Resultado da inspeção", M, y); font(8, "normal", [140,140,145]); pdf.text(`${ITENS.length} itens`, M + 44, y); y += 3;
+  const _lt = linhaTemas();
+  if (_lt) {   // Rev. 9 (v3c): temas aplicados e os que ficaram fora desta inspeção
+    const txt = `Temas aplicados: ${_lt.aplicados} · Não aplicados nesta inspeção: ${_lt.fora}`;
+    const l = linhas(txt, CW - 6, 8); const h = l.length * LH(8) + 4;
+    garante(h + 4); pdf.setDrawColor(221,221,224); pdf.setLineWidth(0.25); pdf.rect(M, y - 2, CW, h);
+    font(8, "normal", [60,60,65]); pdf.text(l, M + 3, y + 2); y += h + 4;
+  }
+  font(10.5, "bold"); pdf.text("Resultado da inspeção", M, y); font(8, "normal", [140,140,145]); pdf.text(`${ATIVOS().length} itens`, M + 44, y); y += 3;
   const bw = (CW - 4*3) / 5;
   [[c.C,"C · Conforme"],[c.CI,"CI · Correção imediata"],[c.NC,"NC · Não conforme"],[c.NA,"NA · Não aplicável"],[fmtPct(conformidade(c)),"Conformidade"]].forEach(([v, t], i) => {
     const x = M + i*(bw + 3); const dark = i === 4;
@@ -2028,6 +2134,32 @@ async function gerarPDF(codigo){
     const s = Math.min(w / im.naturalWidth, h / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s;
     pdf.addImage(url, "JPEG", x, yy, iw, ih);
     if (legenda) { font(6.5, "normal", [140,140,145]); pdf.text(legenda, x, yy + ih + 3); }
+  };
+
+  // Rev. 9 (v3c): linha de até 3 fotos do mesmo tamanho (recorte central 4:3), ocupando a largura do quadro
+  const FOTO_GAP = 4;
+  const fotoLinhaH = (w) => ((w - 2 * FOTO_GAP) / 3) * 0.75 + 4;
+  const fotoFill = async (id, x, yy, w, h, legenda) => {
+    const url = id ? await fotoGet(id) : null; if (!url) return;
+    if (ehPdf(url)) { await fotoBox([id], x, yy, w, h, legenda); return; }
+    const im = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
+    if (!im) return;
+    const r = w / h, ir = im.naturalWidth / im.naturalHeight;
+    const sw = ir > r ? im.naturalHeight * r : im.naturalWidth, sh = ir > r ? im.naturalHeight : im.naturalWidth / r;
+    const cv = document.createElement("canvas"); cv.width = Math.round(Math.min(sw, 960)); cv.height = Math.round(cv.width / r);
+    cv.getContext("2d").drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, 0, 0, cv.width, cv.height);
+    pdf.addImage(cv.toDataURL("image/jpeg", 0.82), "JPEG", x, yy, w, h);
+    pdf.setDrawColor(210,210,214); pdf.setLineWidth(0.2); pdf.rect(x, yy, w, h);
+    if (legenda) { font(6.5, "normal", [140,140,145]); pdf.text(legenda, x, yy + h + 3); }
+  };
+  const linhaFotos = async (lista, x, yy, w) => {
+    const sw = (w - 2 * FOTO_GAP) / 3, sh = sw * 0.75;
+    for (let i = 0; i < Math.min(3, lista.length); i++) await fotoFill(lista[i][0], x + i * (sw + FOTO_GAP), yy, sw, sh, lista[i][1]);
+  };
+  const fotosDoCard = (r, k) => {
+    if (r.v === "NC") return (r.fotos || []).slice(0, 3).map((id, i, l) => [id, l.length > 1 ? `Foto ${k}-${i + 1}` : `Foto ${k}`]);
+    const corr = (r.fotos2 || []).slice(0, 2), desv = (r.fotos || []).slice(0, Math.min(2, 3 - corr.length));
+    return [...desv.map((id, i) => [id, desv.length > 1 ? `Desvio ${i + 1}` : "Desvio"]), ...corr.map((id, i) => [id, corr.length > 1 ? `Correção ${i + 1}` : "Correção"])];
   };
 
   // Rev7 · Reinspeção: a verificação de cada OBS sai junto da pergunta dela; as dos registros avulsos (sem pergunta) saem num quadro antes dos temas
@@ -2063,6 +2195,7 @@ async function gerarPDF(codigo){
   }
 
   for (let gi = 0; gi < MODEL.grupos.length; gi++) {
+    if (!temaAtivo(gi)) continue;
     const [g] = MODEL.grupos[gi]; const its = ITENS.filter((i) => i.g === gi);
     const cg = { C:0, NC:0, NA:0, CI:0 }; its.forEach((i) => cg[S.r[i.k].v]++);
     // Rev. 9: tema com todas as perguntas NA sai recolhido, só com a faixa do nome e o selo NA
@@ -2075,7 +2208,7 @@ async function gerarPDF(codigo){
       y += 9.5;
       continue;
     }
-    garante(14);
+    { const r0 = S.r[its[0]?.k] || {}; garante((r0.v === "NC" || r0.v === "CI") ? 14 + 40 + ((r0.fotos || []).length ? 50 : 0) : 14); }   // não deixa o título do tema sozinho no fim da página
     font(9.5, "bold"); pdf.text(`${gi+1}. ${g}`, M, y + 3);
     font(7, "normal", [140,140,145]); pdf.text(`C ${cg.C} · CI ${cg.CI} · NC ${cg.NC} · NA ${cg.NA}`, W - M, y + 3, { align: "right" });
     y += 5; pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.4); pdf.line(M, y, W - M, y); y += 1;
@@ -2089,21 +2222,19 @@ async function gerarPDF(codigo){
         pill("NC", W - M - 11, y + 3.6);
         y += h; pdf.setDrawColor(236,236,238); pdf.setLineWidth(0.2); pdf.line(M, y, W - M, y);
       } else if (r.v === "NC" || r.v === "CI") {
-        const temFoto = r.v === "NC" ? r.fotos?.length : true;
-        const fx = M + 3, fw = 48, fh = 36;
-        const tx = (r.v === "NC" && temFoto) ? fx + fw + 5 : M + 4; const tw = W - M - 3 - tx - 12;
+        const fl = fotosDoCard(r, it.k), temFoto = fl.length > 0;
+        const tx = M + 4; const tw = W - M - 3 - tx - 12;
         const blocos = r.v === "NC"
           ? [["", it.t, "italic"], ["DESCRIÇÃO", r.desc], ["SUGESTÃO DE CORREÇÃO", r.sug]]
           : [["", it.t, "italic"], ["DESCRIÇÃO DO DESVIO", r.desc], ["AÇÕES CORRETIVAS ADOTADAS", r.acoes]];
         const ls_ = blocos.map(([rot, txt]) => [rot, linhas(txt, tw, 8.5)]);
-        let th = 6 + ls_.reduce((a, [rot, l]) => a + (rot ? 3.5 : 0) + l.length * LH(8.5) + 1, 0) + (r.v === "NC" ? 7 : 2);
-        const ph = r.v === "CI" ? (fh*0.75 + 8) * 1 : 0;
-        const hCard = Math.max(th + (r.v === "CI" ? ph : 0), temFoto && r.v === "NC" ? fh + 8 : 0) + 4;
+        const th = 6 + ls_.reduce((a, [rot, l]) => a + (rot ? 3.5 : 0) + l.length * LH(8.5) + 1, 0) + (r.v === "NC" ? 7 : 1);
+        const fwRow = W - M - 4 - tx, fhRow = temFoto ? fotoLinhaH(fwRow) + 2 : 0;
+        const hCard = th + fhRow + 3;
         garante(hCard + 2);
         const y0 = y + 1.5;
         pdf.setDrawColor(221,221,224); pdf.setLineWidth(0.25); pdf.rect(M, y0, CW, hCard);
         pdf.setFillColor(...(r.v === "NC" ? [198,40,40] : [217,154,0])); pdf.rect(M, y0, 1.2, hCard, "F");
-        if (r.v === "NC" && temFoto) await fotoBox(r.fotos, fx, y0 + 3, fw, fh, `Foto ${it.k}`);
         let yy = y0 + 5.5;
         font(9.5, "bold");
         const titulo = r.v === "NC" ? `OBS ${String(++nObs).padStart(2,"0")}` : "Correção imediata";
@@ -2121,12 +2252,10 @@ async function gerarPDF(codigo){
           const gcor = { "Baixa":[[227,240,255],[20,83,154]], "Média":[[255,241,204],[138,90,0]], "Alta":[[253,226,225],[170,17,17]], "Crítica":[[198,40,40],[255,255,255]] }[r.grav];
           font(8.5, "bold"); const gt = `Gravidade: ${r.grav}`; const gw = pdf.getTextWidth(gt) + 4;
           pdf.setFillColor(...gcor[0]); pdf.roundedRect(tx, yy - 1, gw, 5, 0.8, 0.8, "F"); font(8.5, "bold", gcor[1]); pdf.text(gt, tx + 2, yy + 2.6);
-          font(8.5, "bold"); pdf.text(Number(r.prazo) === 0 ? `Prazo: mesmo dia · ${lim}` : `Prazo: ${r.prazo} dia${Number(r.prazo) === 1 ? "" : "s"} · até ${lim}`, tx + gw + 4, yy + 2.6);
-        } else {
-          const pw = (CW - 14) / 2;
-          font(6.5, "bold", [140,140,145]); pdf.text("FOTO DO DESVIO", tx, yy + 1); pdf.text("FOTO DA CORREÇÃO", tx + pw + 4, yy + 1);
-          await fotoBox(r.fotos, tx, yy + 2.5, pw, fh * 0.75, ""); await fotoBox(r.fotos2, tx + pw + 4, yy + 2.5, pw, fh * 0.75, "");
+          font(8.5, "bold"); pdf.text(Number(r.prazo) === 0 ? `Prazo: mesmo dia · ${lim}` : `Prazo: ${rotDias(r.prazo)} · até ${lim}`, tx + gw + 4, yy + 2.6);
+          yy += 7;
         }
+        if (temFoto) await linhaFotos(fl, tx, yy, fwRow);
         y = y0 + hCard + 1;
       } else if (okOutros(it.k, r) && r.desc?.trim()) {
         const temFoto = r.fotos?.length > 0, fx = M + 3, fw = 40, fh = 30;

@@ -55,7 +55,7 @@
     try { await Eixo.leaflet(); } catch { box.innerHTML = `<div style="padding:16px;color:#666">Mapa indisponível sem internet. Use os botões abaixo para ajustar o km.</div>`; return; }
     if (!MAPA) {
       MAPA = L.map(box, { zoomControl: true, attributionControl: true });
-      L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAPA);
+      L.control.layers(Eixo.fundos(MAPA), null, { position: "topright" }).addTo(MAPA);
       EIXO = Eixo.desenhar(MAPA, { peso: 4 });
       LOCS = Eixo.locais(MAPA, MODEL.pontos);
       MARC = L.layerGroup().addTo(MAPA);

@@ -59,7 +59,8 @@
       L.marker([x.lat, x.lon], { interactive: false, icon: L.divIcon({ className: "locrot", html: `<i></i><span>${String(x.nome).replace(/[<>&]/g, "")}</span>`, iconSize: null, iconAnchor: [6, 6] }) }).addTo(g);
     return g;
   }
-  const CSS = `.kmz-long .kmrot.k1,.kmz-long path.kmdot.k1{display:none}.kmz-muito .kmrot{display:none}.kmz-muito .kmrot.k5{display:block}
+  const CSS = `.fundo-sat .kmrot{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
+.kmz-long .kmrot.k1,.kmz-long path.kmdot.k1{display:none}.kmz-muito .kmrot{display:none}.kmz-muito .kmrot.k5{display:block}
 .kmrot{font:700 11px/1 -apple-system,Segoe UI,Roboto,sans-serif;color:#1d1d1f;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .locrot{white-space:nowrap}.locrot i{display:inline-block;width:12px;height:12px;background:#7b2cbf;border:2px solid #fff;box-shadow:0 0 0 1px #7b2cbf;vertical-align:middle}
 .locrot span{display:inline-block;margin-left:5px;padding:2px 6px;border:1.5px solid #7b2cbf;border-radius:4px;background:#fff;color:#7b2cbf;font:700 11px/1.2 -apple-system,Segoe UI,Roboto,sans-serif;vertical-align:middle}`;
@@ -69,5 +70,15 @@
   function leaflet() { if (window.L) return Promise.resolve(); if (!pr) pr = new Promise((ok, falha) => {
     const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAF + "leaflet.css"; document.head.appendChild(css);
     const js = document.createElement("script"); js.src = LEAF + "leaflet.js"; js.onload = ok; js.onerror = () => { pr = null; falha(); }; document.head.appendChild(js); }); return pr; }
-  window.Eixo = { SEGS, MARCOS, KMIN, KMAX, lote, fmt, parse, ponto, projetar, desenhar, locais, leaflet, dist };
+  // Rev. 9 (v3c): fundo do mapa — Mapa (OpenStreetMap) ou Satélite (Esri World Imagery); a escolha fica guardada no aparelho
+  function fundos(map) {
+    const mapa = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });
+    const sat = L.tileLayer("https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}", { maxZoom: 19, maxNativeZoom: 18, attribution: "Imagens © Esri, Maxar, Earthstar Geographics" });
+    let pref = "mapa"; try { pref = localStorage.getItem("lvsst_fundo") || "mapa"; } catch {}
+    (pref === "sat" ? sat : mapa).addTo(map);
+    map.getContainer().classList.toggle("fundo-sat", pref === "sat");
+    map.on("baselayerchange", (e) => { const v = e.layer === sat ? "sat" : "mapa"; try { localStorage.setItem("lvsst_fundo", v); } catch {} map.getContainer().classList.toggle("fundo-sat", v === "sat"); });
+    return { "🗺 Mapa": mapa, "🛰 Satélite": sat };
+  }
+  window.Eixo = { fundos, SEGS, MARCOS, KMIN, KMAX, lote, fmt, parse, ponto, projetar, desenhar, locais, leaflet, dist };
 })();
