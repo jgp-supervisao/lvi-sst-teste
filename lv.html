@@ -801,6 +801,8 @@ function atualizarFaixa(){
 addEventListener("nuvem", (e) => { const d = e.detail || {}; if (d.tipo !== "LV") return; NF_ENV = d.fase === "enviando" ? (d.texto || "") : null; atualizarFaixa(); });
 addEventListener("online", atualizarFaixa); addEventListener("offline", atualizarFaixa);
 setInterval(atualizarFaixa, 10000);
+// Rev. 9: no iPhone e no computador um único botão de foto (o menu do aparelho já oferece câmera); no Android a câmera continua separada
+const ANDROID = /Android/i.test(navigator.userAgent);
 let JA_ENVIADO = null;   // Rev. 9: registro já existente no banco com este id
 function emissaoISO(){ return S.final?.emitida || hojeISO(); }
 function infoRevisao(){ const f = S.final || {}; const rev = f.rev || 0;
@@ -1060,7 +1062,7 @@ async function renderFotos(k){
     const campo = box.dataset.fotos;
     const ids = resp(k)[campo] || [];
     const thumbs = await Promise.all(ids.map(async (id) => `<div class="ph"><img alt="" src="${(await fotoGet(id)) || ""}"><button type="button" data-del="${id}" aria-label="Remover foto">×</button></div>`));
-    box.innerHTML = thumbs.join("") + `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label><label class="addph">🖼️<span>Galeria / arquivo</span><input type="file" accept="image/*" multiple></label>`;
+    box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*" multiple></label>`;
     box.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async (e) => {
       const files = [...e.target.files]; if (!files.length) return;
       for (const file of files) {
@@ -1173,7 +1175,7 @@ function aplicarVerifNoItem(k){
 async function fotosUI(box, ler, gravar, prefixo, depois){
   const ids = ler();
   const thumbs = await Promise.all(ids.map(async (id) => `<div class="ph"><img alt="" src="${(await fotoGet(id)) || ""}"><button type="button" data-del="${id}" aria-label="Remover foto">×</button></div>`));
-  box.innerHTML = thumbs.join("") + `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label><label class="addph">🖼️<span>Galeria / arquivo</span><input type="file" accept="image/*" multiple></label>`;
+  box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*" multiple></label>`;
   box.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
     const l = [...ler()];

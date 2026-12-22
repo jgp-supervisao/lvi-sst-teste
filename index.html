@@ -768,7 +768,7 @@ async function limparTestesDoAparelho(){
   });
   CHAVES_TESTE.forEach((k) => ls.del(k));
 }
-$("#boxTeste").hidden = true;   // ambiente de teste: o modo teste é fixo (o interruptor mexeria também na produção)
+$("#boxTeste").hidden = true;   // ambiente de teste: modo teste fixo
 $("#swTeste").addEventListener("change", async (e) => {
   if (e.target.checked) {
     if (!confirm("Ligar o modo teste?\n\nEnquanto estiver ligado, LVs e registros avulsos ficam marcadas como TESTE (código #T001…), não contam na numeração real e o Painel mostra só os testes. Seus rascunhos reais ficam guardados à parte.")) { e.target.checked = false; return; }
