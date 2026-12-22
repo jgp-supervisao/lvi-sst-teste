@@ -97,7 +97,8 @@
       if (ja.has(f)) { enviadas.push(f); continue; }
       const u = await fotoGet(f); if (!u) continue;
       avisar({ tipo, id: st.id, fase: "enviando", texto: `foto ${++k} de ${novas}` });
-      const { error } = await CFG.sb.storage.from(BUCKET).upload(`${pasta(st.id)}/${f}.jpg`, paraBlob(u), { upsert: true, contentType: "image/jpeg" });
+      const pdfA = u.startsWith("data:application/pdf");
+      const { error } = await CFG.sb.storage.from(BUCKET).upload(`${pasta(st.id)}/${f}.${pdfA ? "pdf" : "jpg"}`, paraBlob(u), { upsert: true, contentType: pdfA ? "application/pdf" : "image/jpeg" });
       if (error) throw error;
       enviadas.push(f);
     }
@@ -116,7 +117,8 @@
     const fotos = [];
     for (const f of fotosDe(tipo, st)) {
       if (!(await fotoGet(f))) {
-        const d = await CFG.sb.storage.from(BUCKET).download(`${pasta(id)}/${f}.jpg`);
+        let d = await CFG.sb.storage.from(BUCKET).download(`${pasta(id)}/${f}.jpg`);
+        if (d.error) d = await CFG.sb.storage.from(BUCKET).download(`${pasta(id)}/${f}.pdf`);
         if (d.error) continue;
         await fotoPut(f, await paraDataUrl(d.data));
       }

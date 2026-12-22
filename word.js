@@ -208,7 +208,7 @@
     const emis = lv.emissao || (lv.concluida_em ? new Date(lv.concluida_em).toLocaleDateString("sv-SE") : lv.data);
     const baseP = lv.emissao ? lv.emissao : lv.data;   // Rev. 9: prazo a partir da emissão (registros antigos: data da inspeção)
     const revTxt = lv.revisao ? `Rev. ${lv.revisao} · corrigida em ${br(lv.revisada_em)}` : "Rev. 0 · emissão inicial";
-    const camposBase = [["Projeto", lv.projeto], ["Executora", lv.executora], ["Frente / Atividade", lv.atividade], ["Local", lv.local], ["Km", lv.km || "—"],
+    const camposBase = [["Projeto", lv.projeto], ["Executora", lv.executora], ["Frente / Atividade", lv.atividade], ["Local", lv.local], ["Km", (lv.km || "—") + (lv.sentido ? " · sentido " + lv.sentido : "")],
                ["Data da inspeção", br(lv.data)], ["Hora", (lv.hora || "").slice(0, 5) || "—"], ["Inspetor", lv.inspetor], ["Encarregado", lv.encarregado || "—"],
                ["Coordenada", lv.lat != null ? `${Number(lv.lat).toFixed(6)}, ${Number(lv.lon).toFixed(6)}` : "—"], ["Emissão inicial", br(emis)], ["Revisão do documento", revTxt]];
     if (lv.tipo === "IA") {

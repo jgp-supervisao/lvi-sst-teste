@@ -188,7 +188,7 @@ html,body{background:#e8e9ee}
 .grupo{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#55565c;margin:22px 0 10px}
 .grupo::after{content:"";flex:1;height:1px;background:#c9cad1}
 .graficos,.mapas{gap:14px}
-#mapaInsp{height:420px;border-radius:10px;border:1px solid var(--line);background:#eef0f3;z-index:0}
+#mapaInsp{position:relative;height:420px;border-radius:10px;border:1px solid var(--line);background:#eef0f3;z-index:0}
 .mlegenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:8px}.mlegenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
 .mpop{font-size:12px;line-height:1.4}.mpop b{font-size:13px}
 .lotebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#fff7e6;border-bottom:1px solid #e0b56a;font-size:13px}
@@ -230,6 +230,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
 }
 @media (min-width:761px){.fabmenu{display:none!important}}
 #btnPerto.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.pdfa{display:inline-flex;align-items:center;justify-content:center;width:110px;height:82px;border-radius:8px;background:#f1f1f4;font-size:13px;font-weight:700;color:#1d1d1f;text-decoration:none;margin:0 6px 6px 0}
 </style>
 </head>
 <body>
@@ -455,6 +456,8 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="nuvem.js"></script>
+<script src="eixo.js"></script>
+<script src="cadastros.js"></script>
 <script src="word.js"></script>
 <script>
 "use strict";
@@ -553,7 +556,11 @@ $("#loginForm").addEventListener("submit", async (e) => {
 });
 $("#btnUser").addEventListener("click", (e) => { e.stopPropagation(); $("#menuUsr").hidden = !$("#menuUsr").hidden; });
 document.addEventListener("click", (e) => { if (!$("#menuUsr").hidden && !e.target.closest("#menuUsr")) $("#menuUsr").hidden = true; });
-$("#btnPrefs").addEventListener("click", () => { $("#menuUsr").hidden = true; window.Prefs && Prefs.abrir(); });
+$("#btnPrefs").addEventListener("click", () => {
+  $("#menuUsr").hidden = true; if (!window.Prefs) return;
+  const pode = PERFIL && ["inspetor", "admin"].includes(papel()) && !simulando();
+  Prefs.abrir(pode && window.Cadastros ? { cadastros: () => Cadastros.abrir({ sb, admin: papel() === "admin" }) } : {});
+});
 $("#btnSair").addEventListener("click", async () => {
   if (!confirm(`Sair do usuário ${PERFIL.nome}?`)) return;
   try { await sb?.auth.signOut(); } catch {}
@@ -789,7 +796,7 @@ async function carregar(){
   const de = $("#fDe").value || "2000-01-01", ate = $("#fAte").value || "2100-12-31";
   const [nc, lv, hist, lvAll] = await Promise.all([
     sb.from("vw_nao_conformidades").select("*").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo").limit(10000),
-    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
+    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,sentido,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
     // histórico completo (sem o filtro de datas) para os mapas de calor e a recorrência
     sb.from("vw_nao_conformidades").select("id,lv_id,data,tipo,status,grupo,item,pergunta,descricao,local,atividade,projeto,executora,inspetor,tipo_inspecao,importada,teste").eq("teste", MODO_TESTE).order("data").limit(20000),
     // datas de todas as inspeções (para os mapas mostrarem só dias/semanas com inspeção)
@@ -1030,7 +1037,7 @@ function recorrencia(hist, semanas){
     : `<div class="semdados">Nenhuma pergunta com OBS em mais de uma inspeção.</div>`;
 }
 function cabecalho(x){
-  return `${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0,5) : ""} · ${esc(x.projeto)} · ${esc(x.executora)} · ${esc(x.atividade)} · ${esc(x.local)}${x.km ? " · km " + esc(x.km) : ""} · Inspetor: ${esc(x.inspetor)}${x.encarregado ? " · Encarregado: " + esc(x.encarregado) : ""}`;
+  return `${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0,5) : ""} · ${esc(x.projeto)} · ${esc(x.executora)} · ${esc(x.atividade)} · ${esc(x.local)}${x.km ? " · km " + esc(x.km) + (x.sentido ? " (" + esc(x.sentido) + ")" : "") : ""} · Inspetor: ${esc(x.inspetor)}${x.encarregado ? " · Encarregado: " + esc(x.encarregado) : ""}`;
 }
 function cartaoInsp(x){
   const admin = papel() === "admin", meu = x.usuario_id === PERFIL.id && papel() === "inspetor";
@@ -1371,6 +1378,13 @@ async function mapaInspecoes(lv){
   if (!MAPA) {
     MAPA = L.map("mapaInsp", { scrollWheelZoom: false });
     L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAPA);
+    if (window.Eixo) {
+      const ex = Eixo.desenhar(MAPA, { peso: 3 });
+      const loc = L.layerGroup().addTo(MAPA);
+      L.control.layers(null, { "Eixo da SP-123 e marcos de km": ex.grupo, "Locais cadastrados": loc }, { collapsed: true, position: "topright" }).addTo(MAPA);
+      sb.from("listas_formulario").select("nome,lat,lon,ativo,tipo").eq("tipo", "ponto").then(({ data }) => Eixo.locais(MAPA, (data || []).filter((x) => x.ativo), loc));
+      ex.grupo.eachLayer((l) => l.bringToBack && l.bringToBack());
+    }
     CAMADA = L.layerGroup().addTo(MAPA);
   }
   CAMADA.clearLayers();
@@ -1380,10 +1394,10 @@ async function mapaInspecoes(lv){
     const ab = DADOS.nc.filter((n) => n.lv_id === x.id && aberto(n)).length;
     const pct = x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%";
     CAMADA.addLayer(L.circleMarker([x.lat, x.lon], { radius: 8, color: "#fff", weight: 2, fillColor: cor(x), fillOpacity: .92 })
-      .bindPopup(`<div class="mpop"><b>${esc(x.codigo)}</b><br>${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""} · ${esc(x.local || "")}${x.km ? " · km " + esc(x.km) : ""}<br>${esc(x.atividade || "")} · ${esc(x.inspetor || "")}<br>${x.tipo === "IA" ? `${x.qtd_nc} apontamento${x.qtd_nc === 1 ? "" : "s"}` : `Conformidade ${pct} · NC ${x.qtd_nc}`} · ${ab} OBS em aberto</div>`));
+      .bindPopup(`<div class="mpop"><b>${esc(x.codigo)}</b><br>${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""} · ${esc(x.local || "")}${x.km ? " · km " + esc(x.km) + (x.sentido ? " (" + esc(x.sentido) + ")" : "") : ""}<br>${esc(x.atividade || "")} · ${esc(x.inspetor || "")}<br>${x.tipo === "IA" ? `${x.qtd_nc} apontamento${x.qtd_nc === 1 ? "" : "s"}` : `Conformidade ${pct} · NC ${x.qtd_nc}`} · ${ab} OBS em aberto</div>`));
     lim.push([x.lat, x.lon]);
   }
-  if (lim.length) MAPA.fitBounds(lim, { padding: [30, 30], maxZoom: 15 }); else MAPA.setView([-23.55, -46.63], 9);
+  if (lim.length) MAPA.fitBounds(lim, { padding: [30, 30], maxZoom: 15 }); else if (window.Eixo) MAPA.fitBounds(L.latLngBounds(Object.values(Eixo.SEGS).flat()), { padding: [20, 20] }); else MAPA.setView([-23.55, -46.63], 9);
   setTimeout(() => MAPA.invalidateSize(), 60);
 }
 async function urlAssinada(path){ const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
@@ -1417,7 +1431,7 @@ document.addEventListener("click", async (e) => {
     const paths = [...(x.fotos || []), ...(x.fotos_correcao || [])];
     const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
     if (error) { alert("Erro ao carregar fotos: " + error.message); bf.disabled = false; bf.textContent = "Ver fotos"; return; }
-    box.innerHTML = data.filter((d) => d.signedUrl).map((d, i) => `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener" title="${i < (x.fotos?.length || 0) ? "Foto da OBS" : "Foto da correção"}"><img src="${esc(d.signedUrl)}" alt=""></a>`).join("");
+    box.innerHTML = data.filter((d) => d.signedUrl).map((d, i) => /\.pdf$/i.test(d.path || paths[i] || "") ? `<a class="pdfa" href="${esc(d.signedUrl)}" target="_blank" rel="noopener">📎 Abrir PDF</a>` : `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener" title="${i < (x.fotos?.length || 0) ? "Foto da OBS" : "Foto da correção"}"><img src="${esc(d.signedUrl)}" alt=""></a>`).join("");
     bf.remove();
   }
 });
@@ -1586,14 +1600,14 @@ const num = (v) => v == null ? "" : String(v).replace(".", ",");
 const hora = (x) => x.hora ? String(x.hora).slice(0,5) : "";
 $("#csvDesv").addEventListener("click", () => baixarCsv(`OBS_SP-123_${hojeISO()}.csv`, csv(VIS.nc, [
   ["codigo","Código da OBS"],["origem","Origem",(x)=>x.tipo_inspecao === "IA" ? "Registro avulso" : "LV"],["tipo","Tipo"],["status","Situação"],["codigo_lv","Código da inspeção"],
-  ["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],
+  ["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],["sentido","Sentido"],
   ["encarregado","Encarregado"],["inspetor","Inspetor"],["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["item","Item"],["grupo","Grupo / Tema"],
   ["pergunta","Pergunta"],["descricao","Descrição"],["sugestao","Sugestão / Recomendação de correção"],["acoes","Ações corretivas (CI)"],["gravidade","Criticidade"],
   ["prazo_dias","Prazo (dias)"],["prazo_limite","Prazo limite",(x)=>dataBR(x.prazo_limite)],["venc","Vencido",(x)=>vencida(x) ? "Sim" : ""],
   ["trat","Tratativas (histórico)",(x)=>(TRAT.get(x.id) || []).map((t) => `${dataHoraBR(t.criado_em)} · ${ROT_TRAT[t.tipo]} · ${t.usuario_nome || ""}: ${t.texto}${t.anexos?.length ? ` [${t.anexos.length} anexo(s)]` : ""}`).join(" || ")]])));
 $("#csvInsp").addEventListener("click", () => baixarCsv(`Inspecoes_SP-123_${hojeISO()}.csv`, csv(VIS.lv, [
   ["codigo","Código"],["tipo","Tipo",(x)=>x.tipo === "IA" ? "Registro avulso" : "LV"],["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],
-  ["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],["encarregado","Encarregado"],["inspetor","Inspetor"],
+  ["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],["sentido","Sentido"],["encarregado","Encarregado"],["inspetor","Inspetor"],
   ["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["qtd_c","C"],["qtd_ci","CI"],["qtd_nc","NC / apontamentos"],["qtd_na","NA"],
   ["conformidade","Conformidade (%)",(x)=>num(x.conformidade)],["obs","Observações gerais"]])));
 

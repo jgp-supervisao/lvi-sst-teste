@@ -237,3 +237,14 @@ No topo da tela inicial, o botão **⚙ Admin** abre:
 - **Storage › lv-arquivos**: uma pasta por inspeção, com as fotos (JPEG comprimido, cerca de 150 a 300 KB cada) e o PDF.
 - O plano Free tem 500 MB de banco e 1 GB de arquivos. O banco ocupa pouco; o limite que pesa é o das fotos (aprox. 3 a 5 mil fotos). O Free também **pausa o projeto após 7 dias sem uso** (reativa com um clique no painel). Para uso contínuo na obra, considere o plano Pro.
 - Backup: no Painel, botões **CSV** das caixas. Para baixar as fotos e PDFs, use **Storage › lv-arquivos** (download por pasta).
+
+## Rev. 9 (em teste)
+- Prazo das OBS conta a partir da emissão; cabeçalho com Emissão inicial e Revisão do documento (REV. n).
+- Rascunhos: sincronização corrigida, faixa de situação e botão Atualizar; envio com novas tentativas.
+- Perguntas "Outros" removidas (LVI-SET-003, 50 perguntas); temas todo NA recolhidos no PDF.
+- Registro avulso: resultado logo após o cabeçalho, título "Registro avulso · SST", Word.
+- Configurações (tema claro/escuro/automático, tamanho do texto) e Cadastros (locais, responsáveis, atividades; inspetor cadastra e edita, só o admin apaga).
+- "OBS perto de mim" (500 m); painel com as 5 últimas inspeções enviadas.
+- Foto ou documento (PDF) num único botão.
+- Eixo da SP-123 (km 2 ao 46, eixo.js): escolha do km no mapa (kmpicker.js), km sugerido pelo GPS e pelo local, campo Sentido (Norte = km crescente, Sul = km decrescente), eixo e locais no Mapa das inspeções.
+- Banco: supabase/rev9.sql e rev9b.sql (já aplicados).

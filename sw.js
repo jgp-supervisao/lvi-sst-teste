@@ -2,8 +2,8 @@
 // Páginas: busca primeiro na internet (para receber atualizações); sem sinal, usa a cópia guardada.
 // Biblioteca do banco (CDN): usa a cópia guardada e atualiza em segundo plano.
 // Os dados do banco (Supabase) nunca passam por aqui.
-const CACHE = "lvsst-teste-v9b";
-const PAGINAS = ["./", "index.html", "lv.html", "avulso.html", "usuarios.html", "word.js", "nuvem.js", "prefs.js"];
+const CACHE = "lvsst-teste-v9c";
+const PAGINAS = ["./", "index.html", "lv.html", "avulso.html", "usuarios.html", "word.js", "nuvem.js", "prefs.js", "eixo.js", "kmpicker.js", "cadastros.js"];
 const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
 // bibliotecas usadas pelo Word, pelo .zip e pelo mapa (guardadas para funcionar também sem internet)
 const LIBS = ["https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"];

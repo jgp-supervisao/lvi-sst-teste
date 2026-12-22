@@ -127,6 +127,7 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
 .nfaixa .sp{flex:1}.nfaixa b{font-weight:700}
 .nfaixa.ok{background:#e3f4e6;color:#1b6e2d;border-color:#c6e8cd}.nfaixa.pend{background:#fff4d6;color:#6b4e00;border-color:#efd99a}.nfaixa.env{background:#e8eefc;color:#2a46a8;border-color:#c9d6f6}
 .nfaixa button{font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:5px 9px;border:1px solid currentColor;background:#fff;color:inherit;cursor:pointer}
+.pdfph{display:flex;align-items:center;justify-content:center;background:#f1f1f4;text-align:center;font-size:12px;font-weight:700;color:#55555a}.pdfph small{font-weight:400;font-size:10px;word-break:break-all}
 </style>
 </head>
 <body>
@@ -211,6 +212,8 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
   </form>
 </div>
 <script src="nuvem.js"></script>
+<script src="eixo.js"></script>
+<script src="kmpicker.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 
 <script type="application/json" id="rascEmb">null</script>
@@ -803,6 +806,15 @@ addEventListener("online", atualizarFaixa); addEventListener("offline", atualiza
 setInterval(atualizarFaixa, 10000);
 // Rev. 9: no iPhone e no computador um único botão de foto (o menu do aparelho já oferece câmera); no Android a câmera continua separada
 const ANDROID = /Android/i.test(navigator.userAgent);
+// Rev. 9: anexos em PDF (até 8 MB) guardados como data URL com o nome do arquivo
+const ehPdf = (u) => typeof u === "string" && u.startsWith("data:application/pdf");
+const nomeAnexo = (u) => { const m = /;name=([^;,]+)/.exec(u || ""); try { return m ? decodeURIComponent(m[1]) : "documento.pdf"; } catch { return "documento.pdf"; } };
+function lerPdf(file){ return new Promise((res, rej) => { if (file.size > 8 * 1024 * 1024) { rej(new Error("grande")); return; }
+  const r = new FileReader(); r.onload = () => res(String(r.result).replace("data:application/pdf;", "data:application/pdf;name=" + encodeURIComponent(file.name) + ";")); r.onerror = rej; r.readAsDataURL(file); }); }
+const thumbHtml = (id, url) => ehPdf(url)
+  ? `<div class="ph pdfph" title="${esc(nomeAnexo(url))}"><span>📎 PDF<br><small>${esc(nomeAnexo(url).slice(0, 22))}</small></span><button type="button" data-del="${id}" aria-label="Remover anexo">×</button></div>`
+  : `<div class="ph"><img alt="" src="${url || ""}"><button type="button" data-del="${id}" aria-label="Remover foto">×</button></div>`;
+
 let JA_ENVIADO = null;   // Rev. 9: registro já existente no banco com este id
 function emissaoISO(){ return S.final?.emitida || hojeISO(); }
 function infoRevisao(){ const f = S.final || {}; const rev = f.rev || 0;
@@ -847,11 +859,13 @@ function montarCabecalho(){
   $("#h_ponto").addEventListener("change", (e) => {
     S.h.ponto = e.target.value; toggleOutros();
     const p = MODEL.pontos.find((x) => x.nome === S.h.ponto);
+    if (window.KmPicker) KmPicker.aoEscolherLocal(S.h.ponto);
     if (p && S.h.lat == null) { S.h.lat = p.lat; S.h.lon = p.lon; S.h.gpsFonte = "ponto"; mostrarGps(); }
     salvar();
   });
   $("#btnGps").addEventListener("click", capturarGps);
   toggleOutros(); mostrarGps();
+  window.KmPicker && KmPicker.montar();
 }
 function montarPontos(){
   const pts = MODEL.pontos.filter((p) => !p.lote || p.lote === S.h.projeto);
@@ -862,7 +876,7 @@ function montarPontos(){
 function aplicarListas(rows){
   if (!Array.isArray(rows) || !rows.length) return false;
   const at = rows.filter((r) => r.ativo && r.tipo === "atividade").map((r) => r.nome);
-  const pt = rows.filter((r) => r.ativo && r.tipo === "ponto").map((r) => ({ nome: r.nome, lote: r.projeto || "", lat: r.lat, lon: r.lon }));
+  const pt = rows.filter((r) => r.ativo && r.tipo === "ponto").map((r) => ({ nome: r.nome, lote: r.projeto || "", lat: r.lat, lon: r.lon, km: r.km || "", sentido: r.sentido || "", tipo_local: r.tipo_local || "" }));
   const rp = rows.filter((r) => r.ativo && r.tipo === "responsavel").map((r) => r.nome);
   MODEL.atividades = at; MODEL.pontos = pt; MODEL.responsaveis = rp;
   return true;
@@ -877,10 +891,10 @@ function montarListas(){
 async function carregarListas(){
   if (!sb) return;
   try {
-    const { data, error } = await sb.from("listas_formulario").select("tipo,nome,projeto,lat,lon,ativo").order("nome");
+    const { data, error } = await sb.from("listas_formulario").select("tipo,nome,projeto,lat,lon,ativo,km,sentido,tipo_local").order("nome");
     if (error || !data?.length) return;
     ls.set("lvsst_listas", data);
-    if (aplicarListas(data)) montarListas();
+    if (aplicarListas(data)) { montarListas(); window.KmPicker && KmPicker.recarregarLocais(); }
   } catch {}
 }
 // Encarregado / Responsável: lista completa (cadastrada no menu Admin) + "Outro" para digitar
@@ -929,7 +943,7 @@ function capturarGps(){
   if (!navigator.geolocation) { $("#gpsTxt").textContent = "GPS indisponível neste navegador"; return; }
   $("#gpsTxt").textContent = "Obtendo posição…";
   navigator.geolocation.getCurrentPosition(
-    (p) => { S.h.lat = p.coords.latitude; S.h.lon = p.coords.longitude; S.h.gpsPrec = p.coords.accuracy; S.h.gpsFonte = "gps"; mostrarGps(); salvar(); avisoObsProximas(); },
+    (p) => { S.h.lat = p.coords.latitude; S.h.lon = p.coords.longitude; S.h.gpsPrec = p.coords.accuracy; S.h.gpsFonte = "gps"; mostrarGps(); salvar(); window.KmPicker && KmPicker.sugerirPeloGps(); avisoObsProximas(); },
     () => { $("#gpsTxt").textContent = "Não foi possível obter o GPS (verifique a permissão de localização)"; },
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
   );
@@ -1061,8 +1075,8 @@ async function renderFotos(k){
   for (const box of d.querySelectorAll("[data-fotos]")) {
     const campo = box.dataset.fotos;
     const ids = resp(k)[campo] || [];
-    const thumbs = await Promise.all(ids.map(async (id) => `<div class="ph"><img alt="" src="${(await fotoGet(id)) || ""}"><button type="button" data-del="${id}" aria-label="Remover foto">×</button></div>`));
-    box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*" multiple></label>`;
+    const thumbs = await Promise.all(ids.map(async (id) => thumbHtml(id, await fotoGet(id))));
+    box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*,application/pdf" multiple></label>`;
     box.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async (e) => {
       const files = [...e.target.files]; if (!files.length) return;
       for (const file of files) {
@@ -1071,7 +1085,7 @@ async function renderFotos(k){
           const id = `${S.id}_${k}_${campo}_${Date.now()}_${Math.random().toString(36).slice(2,5)}`;
           await fotoPut(id, url);
           (resp(k)[campo] = resp(k)[campo] || []).push(id);
-        } catch { alert("Não foi possível ler a imagem " + file.name + "."); }
+        } catch { alert("Não foi possível ler o arquivo " + file.name + (file.size > 8 * 1024 * 1024 ? " (limite de 8 MB)." : ".")); }
       }
       salvar(); renderFotos(k); mostrarFaltando(k);
     }));
@@ -1082,6 +1096,7 @@ async function renderFotos(k){
   }
 }
 function comprimir(file, max = 1280, q = 0.72){
+  if (file.type === "application/pdf" || /\.pdf$/i.test(file.name || "")) return lerPdf(file);
   return new Promise((res, rej) => {
     const img = new Image(); const u = URL.createObjectURL(file);
     img.onload = () => {
@@ -1174,14 +1189,14 @@ function aplicarVerifNoItem(k){
 // fotos de um bloco qualquer (usado na verificação)
 async function fotosUI(box, ler, gravar, prefixo, depois){
   const ids = ler();
-  const thumbs = await Promise.all(ids.map(async (id) => `<div class="ph"><img alt="" src="${(await fotoGet(id)) || ""}"><button type="button" data-del="${id}" aria-label="Remover foto">×</button></div>`));
-  box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*" multiple></label>`;
+  const thumbs = await Promise.all(ids.map(async (id) => thumbHtml(id, await fotoGet(id))));
+  box.innerHTML = thumbs.join("") + `${ANDROID ? `<label class="addph">📷<span>Câmera</span><input type="file" accept="image/*" capture="environment"></label>` : ""}<label class="addph">📷<span>Adicionar foto ou documento</span><input type="file" accept="image/*,application/pdf" multiple></label>`;
   box.querySelectorAll("input[type=file]").forEach((inp) => inp.addEventListener("change", async (e) => {
     const files = [...e.target.files]; if (!files.length) return;
     const l = [...ler()];
     for (const file of files) {
       try { const url = await comprimir(file); const id = `${prefixo}_${Date.now()}_${Math.random().toString(36).slice(2, 5)}`; await fotoPut(id, url); l.push(id); }
-      catch { alert("Não foi possível ler a imagem " + file.name + "."); }
+      catch { alert("Não foi possível ler o arquivo " + file.name + (file.size > 8 * 1024 * 1024 ? " (limite de 8 MB)." : ".")); }
     }
     gravar(l); depois(); fotosUI(box, ler, gravar, prefixo, depois);
   }));
@@ -1745,7 +1760,7 @@ async function dadosWord(codigo){
   }
   return { codigo, modelo: MODEL.modelo, rev: infoRevisao().rev,
     campos: [["Projeto", nomeProjeto()],["Executora", S.h.executora],["Frente / Atividade", valorAtividade()],["Local", valorPonto()],
-             ["Km", S.h.km || "—"],["Data da inspeção", dataBR(S.h.data)],["Hora", S.h.hora || "—"],["Inspetor", S.h.inspetor],["Encarregado", S.h.resp || "—"],["Coordenada", coord],
+             ["Km", (S.h.km || "—") + (S.h.sentido ? " · sentido " + S.h.sentido : "")],["Data da inspeção", dataBR(S.h.data)],["Hora", S.h.hora || "—"],["Inspetor", S.h.inspetor],["Encarregado", S.h.resp || "—"],["Coordenada", coord],
              ["Emissão inicial", infoRevisao().emi],["Revisão do documento", infoRevisao().txt]],
     cont: c, conf: fmtPct(conformidade(c)), total: ITENS.length, grupos, obs: S.h.obs,
     base: S.base?.codigo || null,
@@ -1803,7 +1818,7 @@ function montarPayload(pdfPath, caminho){
   return {
     id: S.id, tipo: "LV", teste: MODO_TESTE, codigo: S.final.codigo, numero: S.final.num, ordem: S.final.n, emissao: S.final.emitida || null, revisao: S.final.rev || 0, revisada_em: S.final.revisada || null, modelo: MODEL.modelo,
     projeto_id: S.h.projeto, projeto: nomeProjeto(), executora: S.h.executora,
-    atividade: valorAtividade(), local: valorPonto(), km: S.h.km || null, encarregado: S.h.resp || null,
+    atividade: valorAtividade(), local: valorPonto(), km: S.h.km || null, sentido: S.h.sentido || null, encarregado: S.h.resp || null,
     data: S.h.data, hora: S.h.hora || null, inspetor: S.h.inspetor,
     lat: S.h.lat, lon: S.h.lon, gps_fonte: S.h.gpsFonte || null, obs: S.h.obs || null,
     qtd_c: c.C, qtd_ci: c.CI, qtd_nc: c.NC, qtd_na: c.NA, conformidade: pc == null ? null : Number(pc.toFixed(1)),
@@ -1856,7 +1871,7 @@ async function enviarAoBanco(pdfBlob){
     for (const id of _fs) {
       relatarEnvio(`Enviando foto ${++_nf} de ${_tf}…`);
       const u = await fotoGet(id);
-      if (u) caminho[id] = await subir(`${S.id}/${id}.jpg`, dataUrlParaBlob(u), "image/jpeg");
+      if (u) caminho[id] = ehPdf(u) ? await subir(`${S.id}/${id}.pdf`, dataUrlParaBlob(u), "application/pdf") : await subir(`${S.id}/${id}.jpg`, dataUrlParaBlob(u), "image/jpeg");
     }
     if (!pdfBlob) pdfBlob = await gerarPDF(S.final.codigo);
     relatarEnvio("Enviando o PDF…");
@@ -1968,7 +1983,7 @@ async function gerarPDF(codigo){
   y += 9.5; pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.5); pdf.line(M, y, W - M, y); y += 4;
   const coord = S.h.lat != null ? `${S.h.lat.toFixed(6)}, ${S.h.lon.toFixed(6)}` : "—";
   const campos = [["Projeto", nomeProjeto()],["Executora", S.h.executora],["Frente / Atividade", valorAtividade()],["Local", valorPonto()],
-    ["Km", S.h.km || "—"],["Data da inspeção", dataBR(S.h.data)],["Hora", S.h.hora || "—"],["Inspetor", S.h.inspetor],
+    ["Km", (S.h.km || "—") + (S.h.sentido ? " · sentido " + S.h.sentido : "")],["Data da inspeção", dataBR(S.h.data)],["Hora", S.h.hora || "—"],["Inspetor", S.h.inspetor],
     ["Encarregado", S.h.resp || "—"],["Coordenada", coord],["Emissão inicial", infoRevisao().emi],["Revisão do documento", infoRevisao().txt]];
   const colW = CW / 4;
   for (let i = 0; i < campos.length; i += 4) {
@@ -2007,6 +2022,7 @@ async function gerarPDF(codigo){
   const fotoBox = async (ids, x, yy, w, h, legenda) => {
     const url = ids?.length ? await fotoGet(ids[0]) : null;
     if (!url) return;
+    if (ehPdf(url)) { pdf.setFillColor(241,241,244); pdf.rect(x, yy, w, h, "F"); font(9, "bold", [85,85,90]); pdf.text("ANEXO PDF", x + w/2, yy + h/2 - 1, { align: "center" }); font(6.5, "normal", [110,110,115]); pdf.text(pdf.splitTextToSize(nomeAnexo(url), w - 4).slice(0, 2), x + w/2, yy + h/2 + 3, { align: "center" }); return; }
     const im = await new Promise((r) => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = url; });
     if (!im) return;
     const s = Math.min(w / im.naturalWidth, h / im.naturalHeight); const iw = im.naturalWidth * s, ih = im.naturalHeight * s;

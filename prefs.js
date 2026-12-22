@@ -37,7 +37,8 @@ html[data-tema=escuro] body>header img{filter:none}
   if (mq && mq.addEventListener) mq.addEventListener("change", () => aplicar());
   addEventListener("storage", (e) => { if (e.key && e.key.startsWith("lvsst_prefs_")) aplicar(); });
 
-  function abrir() {
+  function abrir(op) {
+    op = op || {};
     const ini = ler(), p = { ...ini };
     const ov = document.createElement("div"); ov.className = "prefov";
     ov.innerHTML = `<div class="prefsh" role="dialog" aria-label="Configurações">
@@ -48,11 +49,13 @@ html[data-tema=escuro] body>header img{filter:none}
       <div class="lb">Tamanho do texto</div>
       <div class="seg" data-k="fonte"><button type="button" data-v="n">A Normal</button><button type="button" data-v="g" style="font-size:16px">A Grande</button><button type="button" data-v="m" style="font-size:18px">A Maior</button></div>
       <div class="nota">Vale para todas as telas do app, para o seu usuário neste aparelho.</div>
+      ${op.cadastros ? `<div class="lb">Cadastros</div><div class="acts" style="margin-top:0"><button type="button" class="cancel cad">📋 Locais, responsáveis e atividades</button></div>` : ""}
       <div class="acts"><button type="button" class="cancel">Cancelar</button><button type="button" class="ok">Salvar</button></div></div>`;
     const marcar = () => ov.querySelectorAll(".seg").forEach((s) => s.querySelectorAll("button").forEach((b) => b.classList.toggle("on", p[s.dataset.k] === b.dataset.v)));
     ov.addEventListener("click", (e) => {
       const b = e.target.closest(".seg button");
       if (b) { p[b.parentElement.dataset.k] = b.dataset.v; marcar(); aplicar(p); return; }   // prévia ao vivo
+      if (e.target.classList.contains("cad")) { aplicar(ini); ov.remove(); op.cadastros(); return; }
       if (e.target.classList.contains("ok")) { gravar(p); ov.remove(); return; }
       if (e.target.classList.contains("cancel") || e.target === ov) { aplicar(ini); ov.remove(); }
     });
