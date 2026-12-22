@@ -1,0 +1,1617 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1d1d1f">
+<title>[TESTE] Supervisão de SST · SP-123</title>
+<script src="prefs.js"></script>
+<style>
+:root{--ink:#1d1d1f;--mut:#6b6b70;--line:#e3e3e6;--bg:#f4f4f6;--card:#fff;--c:#1b6e2d;--nc:#c62828;--ci:#8a5a00;--bar:#4b5563}
+*{box-sizing:border-box}[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-text-size-adjust:100%}
+header.top{position:sticky;top:0;z-index:10;background:var(--ink);color:#fff;padding:10px 16px;display:flex;align-items:center;gap:10px}
+.home{color:#fff;text-decoration:none;font-size:24px;line-height:1;padding:0 2px 3px 0}
+.logo{display:inline-block;flex:none;width:34px;height:31px;background:url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 360 330' role='img' aria-label='JGP'><rect width='360' height='330' fill='%23000'/><path fill='%23fff' d='M72.8 289.3Q66.9 289.3 61.5 287.9Q56.1 286.4 51.1 283Q46 279.7 43 273.1Q40 266.6 40 257.5V247.1H61.6V257.2Q61.6 264.4 64.3 267.6Q67.1 270.9 73.3 270.9Q78.9 270.9 81.9 267.7Q84.9 264.5 84.9 258.6V181H106.5V258.6Q106.5 273.3 97.8 281.3Q89 289.3 72.8 289.3ZM199.9 214.3Q194.1 197.4 174.8 197.4Q161.1 197.4 153.3 207.1Q145.4 216.7 145.4 233.7Q145.4 249.8 153.9 260.2Q162.3 270.6 175.4 270.6Q177.4 270.6 180.1 270.1Q182.7 269.6 186.5 268.1Q190.2 266.6 193.4 264.1Q196.6 261.7 199 257.3Q201.5 252.9 202 247.3H178.1V229.3H220.2V286H207.2L204.6 272.2Q198.6 281 191.1 285Q183.6 289 172.9 289Q151.6 289 137.7 273.5Q123.8 257.9 123.8 234Q123.8 209.5 137.9 194.3Q152.1 179 174.7 179Q193.7 179 205.9 188.5Q218.2 198 220.2 214.3ZM263.4 248.6V286H241.8V181H288.2Q304.6 181 313.3 189.4Q322 197.7 322 213.6Q322 229.5 313.4 239Q304.7 248.6 290.3 248.6ZM263.4 230.6H283.5Q300.4 230.6 300.4 214.9Q300.4 206.8 296.3 202.9Q292.2 199 283.5 199H263.4Z'/></svg>") center/100% 100% no-repeat;font-size:0;color:transparent;overflow:hidden;vertical-align:middle;box-shadow:0 0 0 1px rgba(255,255,255,.9)}
+.rev{flex:none;font-size:11px;font-weight:600;color:#d0d0d4;border:1px solid #6b6b70;border-radius:999px;padding:1px 8px;white-space:nowrap}
+header.top h1{font-size:15px;margin:0;font-weight:600;flex:1}
+.usr{font:inherit;font-size:12px;background:transparent;color:#ddd;border:1px solid #555;border-radius:14px;padding:3px 10px;cursor:pointer;white-space:nowrap}
+main{max-width:1100px;margin:0 auto;padding:12px 16px 40px}
+.card{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.filtros{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+.ftop{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.ftop b{flex:1;font-size:14px}.ftop .st{font-size:12px;color:var(--mut)}
+label.f{display:block;font-size:12px;color:var(--mut)}
+input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:#fff;border:1px solid #cfcfd4;border-radius:8px;padding:8px 9px;margin-top:3px}
+.btn{font:inherit;font-size:14px;border:0;border-radius:8px;padding:9px 14px;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
+.btn.sec{background:#fff;color:var(--ink);border:1px solid #cfcfd4}.btn.sm{font-size:13px;padding:6px 10px}
+/* indicadores */
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.kpi{background:var(--card);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.kpi b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
+.kpi span{font-size:12px;color:var(--mut)}
+.kpi.alerta b{color:var(--nc)}
+.graficos{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:12px;margin-bottom:12px}
+.graficos .card{margin:0}
+.gt{font-size:13px;font-weight:600;margin:0 0 8px}
+.barra{display:grid;grid-template-columns:minmax(80px,38%) 1fr auto;align-items:center;gap:8px;font-size:13px;padding:3px 0}
+.barra .rot{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.barra .trilho{height:12px}
+.barra .v{height:12px;border-radius:0 4px 4px 0;background:var(--bar)}
+.barra .n{font-variant-numeric:tabular-nums;color:var(--ink);min-width:2ch;text-align:right}
+.semdados{font-size:13px;color:var(--mut);padding:6px 0}
+.gsub{font-size:12px;color:var(--mut);margin:-4px 0 8px}
+.barra .v2{display:flex;height:12px}.barra .v2 i{display:block;height:12px}.barra .v2 i+i{margin-left:2px}
+.barra .v2 i:last-child{border-radius:0 4px 4px 0}
+.leg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;color:var(--mut);margin:-2px 0 8px}.leg i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px;vertical-align:-1px}
+.mapas{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:12px;margin-bottom:12px}.mapas .card{margin:0;min-width:0}
+.hm{overflow-x:auto;-webkit-overflow-scrolling:touch}
+.hm table{border-collapse:separate;border-spacing:2px;font-size:11px}
+.hm th{font-weight:400;color:var(--mut);white-space:nowrap;padding:0 2px}
+.hm th.r{position:sticky;left:0;background:var(--card);text-align:left;max-width:132px;overflow:hidden;text-overflow:ellipsis;color:var(--ink);font-size:12px;padding-right:6px;z-index:1}
+.hm thead th{font-size:10px;line-height:1.1;text-align:center}
+.hm td{width:22px;min-width:22px;height:22px;text-align:center;border-radius:3px;background:#f3f4f6;font-variant-numeric:tabular-nums;font-size:11px;color:#1d1d1f}
+.hm td.t{background:none;font-weight:700;color:var(--ink);width:auto;padding-left:4px}
+.hm tr.tot th,.hm tr.tot td{font-weight:700}
+.hm td.fds{background:#eceef1}
+.escala{display:flex;align-items:center;gap:3px;font-size:11px;color:var(--mut);margin-top:6px}.escala i{display:inline-block;width:16px;height:10px;border-radius:2px}
+.rec .kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-bottom:10px;text-align:center}
+.rec .kp div{background:#f6f7f9;border-radius:8px;padding:10px 12px;display:flex;flex-direction:column;align-items:center;justify-content:center}.rec .kp b{display:block;font-size:20px;font-variant-numeric:tabular-nums}.rec .kp span{font-size:12px;color:var(--mut)}
+.rec table{width:100%;border-collapse:collapse;font-size:12px}
+.rec th{text-align:left;font-weight:600;color:var(--mut);border-bottom:1px solid var(--line);padding:6px 4px;white-space:nowrap}
+.rec td{border-bottom:1px solid var(--line);padding:6px 4px;vertical-align:top}
+.rec td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rec .tema{color:var(--mut);font-size:11px}
+.fita{display:flex;gap:2px;margin-top:3px}.fita i{display:block;width:9px;height:9px;border-radius:2px;background:#eceef1}
+.rec .tbl{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px}
+.rec .tbl thead th{position:sticky;top:0;background:var(--card);z-index:1}
+.rec .tbl td:first-child,.rec .tbl th:first-child{padding-left:10px}.rec .tbl td:last-child,.rec .tbl th:last-child{padding-right:10px}
+.selo{font-size:10px;font-weight:700;padding:1px 6px;border-radius:8px;background:#fde2e1;color:#a11;white-space:nowrap}
+/* caixas */
+.caixa{background:var(--card);border-radius:10px;box-shadow:0 1px 2px rgba(0,0,0,.06);margin-bottom:12px;overflow:hidden}
+.caixa .cab{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-bottom:1px solid var(--line)}
+.caixa .cab h2{font-size:15px;margin:0;flex:1}
+.caixa .cab h2 small{font-weight:400;color:var(--mut);font-size:13px}
+.rascbox{padding:10px 12px;background:#fffbea;border-bottom:1px solid #f0e2a8}
+.rascbox h3{font-size:14px;margin:0 0 2px}.rascbox .hint{margin:0 0 8px;font-size:12px}
+.ritem{display:flex;align-items:center;gap:8px;background:#fff;border:1px solid #eadfb5;border-radius:8px;padding:8px 10px;margin-bottom:6px}
+.ritem .rt{flex:1;min-width:0;font-size:13px;color:var(--mut)}.ritem .rt b{display:block;color:var(--ink);font-size:14px;overflow-wrap:anywhere}
+.ritem .exp{color:#8a5a00}
+.ritem .btn{flex:0 0 auto;margin:0}.ritem .ico{flex:0 0 auto;width:34px;height:34px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--nc);cursor:pointer;padding:0}
+.caixa .corpo{max-height:460px;overflow:auto;padding:10px 12px;background:#fafafb}
+.chip{display:inline-flex;align-items:center;gap:6px;background:#eef2ff;color:#1e3a8a;border-radius:14px;padding:3px 6px 3px 10px;font-size:12px}
+.chip button{border:0;background:transparent;font-size:15px;line-height:1;cursor:pointer;color:inherit;padding:0 4px}
+.item{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:4px solid var(--nc)}
+.item.ra{border-left-color:#3b5bdb}.tag.RA{background:#e5ebff;color:#2f4ac0}.tag.ver{background:#eef6ff;color:#1d4f91}
+.item.ci{border-left-color:#d99a00}.item.lv{border-left-color:var(--ink)}.item.sel{outline:2px solid #1e6fd0}
+.item .l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.item .cod{font-weight:700;font-size:14px;word-break:break-all;margin-right:auto}
+.tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ececee;color:var(--mut);white-space:nowrap}
+.tag.NC{background:var(--nc);color:#fff}.tag.CI{background:#fff1cc;color:var(--ci)}
+.tag.Crítica{background:var(--nc);color:#fff}.tag.Alta{background:#fde2e1;color:#a11}.tag.Média{background:#fff1cc;color:var(--ci)}.tag.Baixa{background:#e3f0ff;color:#14539a}
+.tag.Aberta{background:#fde2e1;color:#a11}.tag.Em.atendimento{background:#fff1cc;color:var(--ci)}.tag.Encerrada{background:#e3f4e6;color:var(--c)}.tag.Versão{background:#ececee;color:#555}
+.tag.venc{background:var(--nc);color:#fff}
+.meta{font-size:12px;color:var(--mut);margin:4px 0 6px}
+.perg{font-size:13px;font-style:italic;color:#555;margin-bottom:4px}
+.txt{font-size:14px;margin:2px 0}.txt b{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.3px;margin-right:4px}
+.acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.acts select{width:auto;font-size:13px;padding:5px 8px;margin:0}
+.fotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.fotos a img{width:96px;height:96px;object-fit:cover;border-radius:6px;background:#ddd}
+.vazio{text-align:center;color:var(--mut);padding:24px 10px}
+.login{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+.lbox{background:#fff;border-radius:12px;padding:22px 20px;width:100%;max-width:380px;box-shadow:0 4px 18px rgba(0,0,0,.08)}
+.lbox h2{font-size:17px;margin:10px 0 14px}.lbox .btn{width:100%;margin-top:8px}.lbox label.f{margin-bottom:10px}
+.hint{font-size:12px;color:var(--mut)}
+/* ações no topo */
+.acoes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:12px}
+.acao{display:flex;align-items:center;gap:12px;background:#fff;border-radius:10px;padding:14px;box-shadow:0 1px 3px rgba(0,0,0,.08);text-decoration:none;color:var(--ink);border-left:5px solid var(--ink)}
+.acao:hover{box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.acao .ic{font-size:26px;width:32px;text-align:center;flex:none}
+.acao b{display:block;font-size:16px}.acao span{font-size:12px;color:var(--mut)}
+.acao.lv{border-left-color:var(--c)}.acao.av{border-left-color:var(--nc)}
+@media(max-width:560px){.acoes{grid-template-columns:1fr}}
+.ola{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;margin:2px 0 10px}.ola b{font-size:18px}
+.aviso{background:#fde2e1;border:1px solid #f3b5b2;color:#8a1111;border-radius:10px;padding:10px 12px;font-size:13px;margin-bottom:12px}
+.aviso a{color:#8a1111;font-weight:700}
+.offline{background:#fff7d6;border:1px solid #f0d77a;color:#6b5200;border-radius:10px;padding:12px;font-size:14px;margin-bottom:12px}
+.titpainel{font-size:15px;font-weight:700;margin:6px 0 8px}
+/* rodapé: modo teste e links */
+.teste{display:flex;align-items:center;gap:12px;background:#fff;border-radius:10px;padding:12px 14px;margin-top:6px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
+.teste div{flex:1}.teste b{display:block;font-size:15px}.teste span{font-size:12px;color:var(--mut)}
+.sw{position:relative;width:48px;height:28px;flex:none}.sw input{opacity:0;width:0;height:0;position:absolute}
+.sw i{position:absolute;inset:0;background:#cfcfd4;border-radius:14px;transition:.2s;cursor:pointer}
+.sw i:before{content:"";position:absolute;width:22px;height:22px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.2s}
+.sw input:checked+i{background:#e0a800}.sw input:checked+i:before{transform:translateX(20px)}
+.lnk{background:none;border:0;padding:6px 0;font:inherit;font-size:13px;color:#1e6fd0;cursor:pointer;text-decoration:underline}
+.links{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px}
+.tag.Encerramento,.tag.Prorrogação{background:#e3f0ff;color:#14539a}
+.prazo{border-radius:8px;padding:8px 10px;font-size:14px;margin:10px 0 2px}.prazo.ok{background:#e3f4e6;color:#1b6e2d}.prazo.no{background:#fde2e1;color:#a11}.prazo.nd{background:#f2f2f4;color:#555}
+.tfotos{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.tfotos div{position:relative}.tfotos img,.tfotos .pdf{width:76px;height:76px;object-fit:cover;border-radius:6px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:12px}
+.tfotos button{position:absolute;top:-6px;right:-6px;width:22px;height:22px;border-radius:50%;border:0;background:#1d1d1f;color:#fff;font-size:12px;cursor:pointer;line-height:22px;padding:0}
+
+.ev{max-width:88%;margin:0;padding:8px 10px;border-radius:12px;background:#f1f2f4;align-self:flex-start;border-top-left-radius:4px}
+.ev.sup{align-self:flex-end;background:#e7f0fb;border-top-left-radius:12px;border-top-right-radius:4px}
+.ev.aceite,.ev.prorrogacao_aceita,.ev.encerramento_direto{background:#e3f4e6}.ev.rejeicao,.ev.prorrogacao_rejeitada{background:#fde9e8}
+.ev .q{font-size:11px}
+.ev .pz{font-size:12px;margin-top:3px}.ev .pz.ok{color:#1b6e2d}.ev .pz.no{color:#a11}
+.pedidos{background:#e3f0ff;border:1px solid #b6d2f5;color:#14539a;border-radius:10px;padding:10px 12px;font-size:14px;margin-bottom:12px;display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.pedidos b{flex:1}
+.ult{font-size:13px;background:#f6f7f9;border-radius:8px;padding:6px 9px;margin-top:6px;color:#333}
+.ult b{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--mut);margin-right:4px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
+.mbox{background:#fff;border-radius:12px;width:100%;max-width:640px;padding:16px 16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.25);margin:auto 0}
+.mbox h3{font-size:15px;margin:0 0 4px;word-break:break-all}
+.mbox .fechar{float:right;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:var(--mut)}
+.hist{margin:12px 0;border-left:3px solid var(--line);padding-left:12px}
+.ev{margin-bottom:12px}.ev .q{font-size:12px;color:var(--mut)}.ev .t{font-size:14px;white-space:pre-wrap;margin-top:2px}
+.ev.solicitacao .q b{color:#14539a}.ev.aceite .q b{color:var(--c)}.ev.rejeicao .q b{color:var(--nc)}
+.anx{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}.anx a{font-size:12px}.anx img{width:84px;height:84px;object-fit:cover;border-radius:6px;background:#ddd;display:block}
+textarea{width:100%;font:inherit;font-size:15px;border:1px solid #cfcfd4;border-radius:8px;padding:8px 9px;margin-top:3px;min-height:90px;resize:vertical}
+.mform{border-top:1px solid var(--line);padding-top:12px;margin-top:4px}
+.mform .btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.btn.ok{background:var(--c)}.btn.no{background:var(--nc)}
+.hbtn{font:inherit;font-size:12px;background:#fff;color:var(--ink);border:0;border-radius:14px;padding:4px 10px;cursor:pointer;white-space:nowrap;font-weight:600}
+.menuusr{position:fixed;top:46px;right:12px;z-index:30;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:6px;min-width:220px}
+.menuusr .who{font-size:12px;color:var(--mut);padding:8px 10px 6px;border-bottom:1px solid var(--line);margin-bottom:4px}
+.menuusr button,.menuusr a{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;font-size:14px;padding:9px 10px;border-radius:6px;cursor:pointer;color:var(--ink);text-decoration:none}
+.menuusr button:hover,.menuusr a:hover{background:#f2f2f4}
+.admtabs{display:flex;flex-wrap:wrap;gap:6px;padding:4px 0 2px;margin:8px 0 4px}
+.mbox.adm{max-width:780px}
+.admtabs button{flex:0 0 auto;font:inherit;font-size:13px;border:1px solid var(--line);background:#fff;color:var(--ink);border-radius:16px;padding:6px 12px;cursor:pointer;white-space:nowrap}
+.admtabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.adm .abasec{display:none;border:1px solid var(--line);border-radius:10px;padding:14px;margin-top:10px;background:#fafafb}
+.adm .abasec.on{display:block}
+.adm .abasec h4{font-size:15px;margin:0 0 6px}
+.adm h4{font-size:14px;margin:0 0 4px}.adm .row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin-top:8px}.adm .row label.f{flex:1 1 150px}
+.simfaixa{background:#5b21b6;color:#fff;font-size:13px;padding:7px 12px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:center}
+.simfaixa b{font-weight:700}.simfaixa button{font:inherit;font-size:12px;border:1px solid #fff;background:transparent;color:#fff;border-radius:12px;padding:3px 10px;cursor:pointer}
+.sug{background:#f6f7f9;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:13px}.sug.ok{opacity:.55}
+.sug .q{font-size:11px;color:var(--mut)}.sug .t{white-space:pre-wrap;margin:2px 0 4px}
+.lsi{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:#fff;font-size:14px;margin-bottom:6px}
+.lsi span{flex:1;min-width:0;overflow-wrap:anywhere}
+.lsi .btn{flex:0 0 auto;white-space:nowrap;min-width:86px;text-align:center;margin:0}
+.lsi .ico{flex:0 0 auto;width:34px;height:34px;display:inline-flex;align-items:center;justify-content:center;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--nc);font-size:15px;cursor:pointer;padding:0}.lsi small{color:var(--mut);font-size:12px}.lsi.off span{color:var(--mut);text-decoration:line-through}
+.faixateste{background:#ffd60a;color:#1d1d1f;text-align:center;font-weight:700;font-size:13px;padding:6px 10px}
+.hist{border-left:0 !important;padding-left:0 !important;display:flex;flex-direction:column;gap:8px}
+
+/* v4 · blocos do painel mais destacados */
+html,body{background:#e8e9ee}
+.card,.kpi,.caixa{border:1px solid #d6d7dd;box-shadow:0 2px 6px rgba(20,20,40,.08)}
+.card{border-radius:12px;padding:14px 16px}
+.gt{font-size:14px;font-weight:700;padding-left:9px;border-left:4px solid var(--bar);line-height:1.25}
+.gsub{padding-left:13px}
+.kpi{border-top:4px solid var(--bar)}
+.caixa{border-radius:12px}
+.caixa .cab{background:#f0f1f4;border-bottom:1px solid #d6d7dd}
+.caixa .cab h2{font-size:16px;padding-left:9px;border-left:4px solid var(--ink)}
+.grupo{display:flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#55565c;margin:22px 0 10px}
+.grupo::after{content:"";flex:1;height:1px;background:#c9cad1}
+.graficos,.mapas{gap:14px}
+#mapaInsp{height:420px;border-radius:10px;border:1px solid var(--line);background:#eef0f3;z-index:0}
+.mlegenda{display:flex;flex-wrap:wrap;gap:12px;font-size:12px;color:var(--mut);margin-top:8px}.mlegenda i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:-1px}
+.mpop{font-size:12px;line-height:1.4}.mpop b{font-size:13px}
+.lotebar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 14px;background:#fff7e6;border-bottom:1px solid #e0b56a;font-size:13px}
+.lotebar #loteInfo{font-weight:600;margin-right:auto}
+.item .selq{width:20px;height:20px;margin:0 8px 0 0;flex:none;vertical-align:middle}
+.dlg{border:0;border-radius:14px;padding:18px;max-width:460px;width:92vw;box-shadow:0 10px 40px rgba(0,0,0,.25)}
+.dlg::backdrop{background:rgba(0,0,0,.45)}.dlg h3{margin:0 0 6px}.dlg textarea{min-height:90px}
+.excl{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:8px;background:#fff;font-size:13px}
+.excl .cod{font-weight:700}.excl .j{margin:6px 0;padding:6px 8px;background:#f4f4f6;border-radius:6px}
+.ritem .pend{color:#8a5a00;font-weight:600}.ritem .nok{color:#1b6e2d;font-weight:600}
+
+/* ===== Rev. 8: menu lateral e páginas ===== */
+.side{position:fixed;top:51px;left:0;bottom:0;width:228px;background:#fff;border-right:1px solid var(--line);padding:12px 10px 60px;z-index:9;transition:width .2s;overflow-x:hidden;overflow-y:auto}
+.side a,.side button.it{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border-radius:8px;color:var(--ink);text-decoration:none;font:inherit;font-size:14px;white-space:nowrap;margin-bottom:2px;background:none;border:0;cursor:pointer;text-align:left}
+.side .i{width:22px;text-align:center;font-size:17px;flex:none}
+.side a:hover,.side button.it:hover{background:#f1f1f4}.side a.on{background:var(--ink);color:#fff;font-weight:600}
+.side .sep{height:1px;background:var(--line);margin:8px 6px}
+.side .rot{font-size:11px;color:var(--mut);text-transform:uppercase;letter-spacing:.05em;padding:6px 12px 4px}
+.side .recolher{position:fixed;bottom:12px;left:10px;width:208px;font:inherit;font-size:13px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px;cursor:pointer;color:var(--mut);transition:width .2s}
+body.rec .side{width:64px}body.rec .side .tx,body.rec .side .rot{display:none}
+body.rec .side a,body.rec .side button.it{justify-content:center;padding:10px 0}
+body.rec .side .recolher{width:44px;font-size:0}body.rec .side .recolher::after{content:"»";font-size:16px}
+body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-left:64px}
+.hamb{display:none;font:inherit;font-size:22px;background:none;border:0;color:#fff;cursor:pointer;padding:0 4px;line-height:1}
+.fab{display:none}
+.vertodas{display:block;text-align:center;padding:10px;font-size:14px;color:var(--ink);font-weight:600;text-decoration:none;border-top:1px solid var(--line);margin-top:6px}
+@media (max-width:760px){
+ .hamb{display:block}
+ header.top h1{font-size:0}header.top h1::after{content:"SST · SP-123";font-size:15px;white-space:nowrap}
+ .side{top:0;width:270px;transform:translateX(-100%);transition:transform .2s;box-shadow:4px 0 20px rgba(0,0,0,.2);z-index:40;padding-top:16px}
+ body.aberto .side{transform:none}
+ body.aberto::after{content:"";position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:39}
+ body.temside main,body.temside.rec main{margin-left:0}.side .recolher{display:none}
+ body.rec .side .tx,body.rec .side .rot{display:revert}body.rec .side{width:270px}
+ body.temside .fab{display:flex;position:fixed;right:18px;bottom:22px;width:58px;height:58px;border-radius:50%;background:var(--ink);align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:20;border:0;cursor:pointer;transition:transform .15s}
+ body.fabon .fab{transform:rotate(45deg)}
+ .fabmenu{position:fixed;right:18px;bottom:90px;z-index:20;display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+ .fabmenu a{background:#fff;color:var(--ink);text-decoration:none;padding:10px 14px;border-radius:999px;box-shadow:0 2px 10px rgba(0,0,0,.2);font-size:14px;font-weight:600}
+}
+@media (min-width:761px){.fabmenu{display:none!important}}
+#btnPerto.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+</style>
+</head>
+<body>
+<header class="top"><button class="hamb" id="btnMenu" type="button" aria-label="Menu" hidden>☰</button><span class="logo">JGP</span><h1>Supervisão de SST · SP-123</h1><span class="rev" title="Revisão do app">Rev. 9 · TESTE</span><button class="usr" id="btnUser" type="button" hidden></button></header>
+<nav class="side" id="side" hidden>
+  <a href="#/painel" data-pag="painel"><span class="i">🏠</span><span class="tx">Painel principal</span></a>
+  <div id="acoes"><div class="sep"></div><div class="rot">Registrar</div>
+    <a href="lv.html?nova=1"><span class="i">📋</span><span class="tx">Aplicar nova LV</span></a>
+    <a href="avulso.html?nova=1"><span class="i">⚠️</span><span class="tx">Registro avulso</span></a></div>
+  <div class="sep"></div><div class="rot">Consultar</div>
+  <a href="#/analise" data-pag="analise"><span class="i">📊</span><span class="tx">Análise de dados</span></a>
+  <a href="#/lvis" data-pag="lvis"><span class="i">🗂</span><span class="tx">LVIs</span></a>
+  <a href="#/obs" data-pag="obs"><span class="i">🔎</span><span class="tx">Observações</span></a>
+  <div id="sideAdm" hidden><div class="sep"></div><button class="it" id="btnAdm" type="button"><span class="i">⚙</span><span class="tx">Admin</span></button></div>
+  <button class="recolher" id="btnRecolher" type="button">« Recolher menu</button>
+</nav>
+<button class="fab" id="fab" type="button" aria-label="Novo registro" hidden><svg width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><path d="M13 3v20M3 13h20" stroke="#fff" stroke-width="3" stroke-linecap="round"/></svg></button>
+<div class="fabmenu" id="fabMenu" hidden><a href="lv.html?nova=1">📋 Aplicar nova LV</a><a href="avulso.html?nova=1">⚠️ Registro avulso</a></div>
+<div class="simfaixa" id="simFaixa" hidden></div>
+<div class="menuusr" id="menuUsr" hidden>
+  <div class="who" id="muWho"></div>
+  <button type="button" id="btnPrefs">⚙ Configurações</button>
+  <button type="button" id="btnTrocar">🔑 Trocar minha senha</button>
+  <button type="button" id="btnSair">↩ Sair</button>
+</div>
+<div class="faixateste" id="faixaTeste" hidden>AMBIENTE DE TESTE · Rev. 9 · registros de teste, fora da numeração real · o Painel mostra só os testes</div>
+
+<main id="app" hidden>
+  <div class="ola"><b id="ola"></b><span class="hint" id="sub"></span></div>
+  <div id="avisos" data-em="painel"></div>
+  <div data-em="painel obs"><div class="pedidos" id="pedidos" hidden></div></div>
+  <div class="offline" id="offline" hidden>Sem conexão com a internet. Você pode aplicar LVs e registrar OBS normalmente; elas ficam guardados no aparelho e são enviados quando a conexão voltar. O Painel aparece quando houver internet.</div>
+
+  <div id="painel">
+  <p class="titpainel" id="titPag">Painel principal</p>
+  <!-- filtros: aplicam sozinhos -->
+  <section class="card">
+    <div class="ftop"><b>Filtros</b><span class="st" id="status"></span><button class="btn sec sm" type="button" id="btnLimpar">Limpar</button></div>
+    <div class="filtros">
+      <label class="f">De<input type="date" id="fDe"></label>
+      <label class="f">Até<input type="date" id="fAte"></label>
+      <label class="f">Origem<select id="fOrigem"><option value="">LV e registro avulso</option><option value="LV">LV (pauta fixa)</option><option value="IA">Registro avulso</option></select></label>
+      <label class="f">Projeto<select id="fProjeto"></select></label>
+      <label class="f">Executora<select id="fExecutora"></select></label>
+      <label class="f">Local<select id="fLocal"></select></label>
+      <label class="f">Inspetor<select id="fInspetor"></select></label>
+      <label class="f">Busca<input id="fBusca" placeholder="texto, código, item…"></label>
+    </div>
+  </section>
+
+  <!-- indicadores -->
+  <div data-em="painel analise"><p class="grupo">Indicadores</p>
+  <section class="kpis" id="kpis"></section></div>
+  <div data-em="analise">
+  <p class="grupo">Gráficos</p>
+  <section class="graficos">
+    <div class="card"><p class="gt">OBS em aberto por criticidade</p><p class="gsub">A partir de dezembro/2026 (as OBS da versão antiga não têm criticidade)</p><div id="gCrit"></div></div>
+    <div class="card"><p class="gt">OBS por tema</p><p class="gsub">Todas as registradas no período, inclusive as da versão antiga</p><div class="leg"><span><i style="background:var(--bar)"></i>Em aberto</span><span><i style="background:#b9bcc4"></i>Encerradas / versão antiga</span></div><div id="gGrupo"></div></div>
+    <div class="card"><p class="gt">OBS por local</p><p class="gsub">Todas as registradas no período · 10 locais com mais OBS</p><div id="gLocal"></div></div>
+    <div class="card"><p class="gt">OBS por frente / atividade</p><p class="gsub">Todas as registradas no período · 8 com mais OBS</p><div id="gAtiv"></div></div>
+  </section>
+  <p class="grupo">Mapas de calor</p>
+  <section class="mapas">
+    <div class="card"><p class="gt">Mapa de calor · últimas 2 semanas</p><p class="gsub" id="hm14sub"></p><div class="hm" id="hm14"></div><div class="escala">menos <i style="background:#cce3fd"></i><i style="background:#9dc8f7"></i><i style="background:#6aabf1"></i><i style="background:#338ced"></i><i style="background:#2370cd"></i><i style="background:#1757ac"></i><i style="background:#0e3d7e"></i> mais</div></div>
+    <div class="card"><p class="gt">Mapa de calor · todo o histórico, por semana</p><p class="gsub">Todas as observações desde a primeira inspeção · só as semanas com inspeção (semana começando na segunda-feira)</p><div class="hm" id="hmTudo"></div><div class="escala">menos <i style="background:#cce3fd"></i><i style="background:#9dc8f7"></i><i style="background:#6aabf1"></i><i style="background:#338ced"></i><i style="background:#2370cd"></i><i style="background:#1757ac"></i><i style="background:#0e3d7e"></i> mais · role para o lado para ver as semanas anteriores</div></div>
+  </section>
+  </div>
+  <div data-em="painel">
+  <p class="grupo">Mapa das inspeções</p>
+  <section class="card" id="secMapa">
+    <p class="gt">Mapa das inspeções</p>
+    <p class="gsub" id="mapaSub">Inspeções do período e dos filtros, pela coordenada registrada no aparelho.</p>
+    <div id="mapaInsp"></div>
+    <div class="mlegenda"><span><i style="background:#1b7f3b"></i>LV ≥ 90%</span><span><i style="background:#d99a00"></i>LV 75–90%</span><span><i style="background:#c62828"></i>LV &lt; 75%</span><span><i style="background:#3b5bdb"></i>Registro avulso</span><span><i style="background:#8c8c91"></i>LV versão antiga</span></div>
+  </section>
+  </div>
+  <div data-em="analise">
+  <p class="grupo">Recorrência</p>
+  <section class="card rec" id="secRec">
+    <p class="gt">Análise de recorrência</p>
+    <p class="gsub">Todo o histórico, respeitando os filtros de projeto, executora, local, inspetor e origem. Recorrente = a mesma pergunta da LV com OBS em mais de uma inspeção.</p>
+    <div class="kp" id="recKp"></div>
+    <p class="gsub" id="recInfo" style="margin:0 0 6px"></p><div class="tbl" id="recTab"></div>
+    <p class="gsub" style="margin-top:8px">As perguntas da versão antiga e da atual são diferentes, então a recorrência é contada dentro de cada versão. Nos registros avulsos, conta o tema.</p>
+  </section>
+
+  </div>
+  <!-- caixa 1: inspeções -->
+  <p class="grupo" data-em="painel">Inspeções (LVIs) e Observações (OBS)</p>
+  <section class="caixa" data-em="painel lvis">
+    <div class="cab"><h2>Inspeções <small id="totInsp"></small></h2><span data-em="lvis"><button class="btn sec sm" type="button" id="btnLote">⬇ Baixar em lote</button> <button class="btn sec sm" type="button" id="csvInsp">CSV</button></span></div>
+    <div class="lotebar" id="loteBar" hidden><span id="loteInfo">Marque as inspeções</span><label class="ch"><input type="checkbox" id="loteWord" checked> incluir Word (LVs)</label><button class="btn sec sm" type="button" id="loteTodas">Marcar todas da lista</button><button class="btn sm" type="button" id="loteBaixar" disabled>Baixar .zip</button><button class="btn sec sm" type="button" id="loteSair">Cancelar</button></div>
+    <div class="rascbox" id="rascLV" hidden></div>
+    <div class="corpo" id="listaInsp"></div>
+  </section>
+
+  <!-- caixa 2: desvios -->
+  <section class="caixa" data-em="painel obs">
+    <div class="cab"><h2 id="tituloDesv">OBS em aberto <small id="totDesv"></small></h2><span id="chipInsp"></span><button class="btn sec sm" type="button" id="btnPerto" title="OBS em aberto num raio de 500 m da sua localização">📍 Perto de mim</button><span data-em="obs"><button class="btn sec sm" type="button" id="csvDesv">CSV</button></span></div>
+    <div class="filtros" style="padding:10px 14px 0" data-em="obs">
+      <label class="f">Situação<select id="fStatus"><option value="__abertos">Em aberto</option><option value="__venc">Vencidos</option><option>Aberta</option><option>Em atendimento</option><option value="__pedidos">Pedidos aguardando avaliação</option><option>Encerramento solicitado</option><option>Prorrogação solicitada</option><option>Encerrada</option><option>Versão antiga</option><option value="">Todas</option></select></label>
+      <label class="f">Criticidade<select id="fGrav"><option value="">Todas</option><option>Crítica</option><option>Alta</option><option>Média</option><option>Baixa</option></select></label>
+      <label class="f">Tipo<select id="fTipo"><option value="">NC e CI</option><option value="NC">NC</option><option value="CI">CI (correção imediata)</option><option value="RA">Registros de ação (avulso)</option></select></label>
+    </div>
+    <div class="rascbox" id="rascIA" hidden style="margin-top:10px"></div>
+    <div class="corpo" id="listaDesv" style="margin-top:10px"></div>
+  </section>
+  </div>
+
+  <p class="hint" style="margin-top:12px">Dica: no celular, use “Adicionar à tela de início” para abrir como aplicativo.</p>
+</main>
+
+<div class="modal" id="admPainel" hidden>
+  <div class="mbox adm" role="dialog" aria-modal="true">
+    <button class="fechar" type="button" id="admFechar" aria-label="Fechar">×</button>
+    <h3>⚙ Administração</h3>
+    <nav class="admtabs" id="admTabs">
+      <button type="button" data-aba="sim">👁 Simular perfil</button>
+      <button type="button" data-aba="teste">🧪 Modo teste</button>
+      <button type="button" data-aba="listas">📋 Listas do formulário</button>
+      <button type="button" data-aba="usuarios">👤 Usuários</button>
+      <button type="button" data-aba="sug">💬 Sugestões</button>
+      <button type="button" data-aba="excl">🗑 LVIs excluídas</button>
+    </nav>
+    <div class="abasec" data-aba="sim">
+      <h4>Simular a visão de outro perfil</h4>
+      <span class="hint">Mostra o site como ele aparece para cada perfil, para você conferir e anotar sugestões. É só visual: os dados não mudam e as ações de gravar ficam desativadas.</span>
+      <div class="row">
+        <label class="f">Ver como<select id="simPapel"><option value="">Administrador (sua visão)</option><option value="inspetor">Inspetor</option><option value="consulta">Consulta</option><option value="executora">Executora</option></select></label>
+        <label class="f" id="simEmpBox" hidden>Empresa<select id="simEmpresa"></select></label>
+        <button class="btn" type="button" id="simAplicar">Ver</button>
+      </div>
+    </div>
+    <div class="abasec" data-aba="teste">
+      <h4>Modo teste</h4>
+      <label class="teste" id="boxTeste" style="margin:0;box-shadow:none;padding:0"><div><b>Ligar o modo teste</b><span>Para treinar e testar: código #T001…, PDF com marca “TESTE”, fora da numeração real.</span></div><span class="sw"><input type="checkbox" id="swTeste"><i></i></span></label>
+      <div class="row"><button class="btn sm" type="button" id="btnApagarTestes" style="background:var(--nc)" hidden>Apagar todos os testes</button></div>
+    </div>
+    <div class="abasec" data-aba="listas" id="secListas">
+      <h4>Listas do formulário</h4>
+      <span class="hint">Opções que o inspetor escolhe no cabeçalho da LV e do registro avulso. As novas aparecem no celular do inspetor na próxima vez que ele abrir a LV com internet. Desativar tira a opção da lista sem mexer nas inspeções já feitas.</span>
+      <div class="row"><label class="f">Lista<select id="lsTipo"><option value="atividade">Frente / Atividade</option><option value="ponto">Ponto de controle / Local</option><option value="responsavel">Encarregado / Responsável</option></select></label></div>
+      <div id="lsItens" style="margin-top:8px"></div>
+      <div class="row">
+        <label class="f">Novo item<input id="lsNome" placeholder="nome"></label>
+        <label class="f lsPonto" hidden>Lote<select id="lsProjeto"><option value="">Todos os lotes</option><option value="L1">SP-123 · Lote 1</option><option value="L2">SP-123 · Lote 2</option></select></label>
+      </div>
+      <div class="row lsPonto" hidden>
+        <label class="f">Latitude<input id="lsLat" inputmode="decimal" placeholder="-22.966"></label>
+        <label class="f">Longitude<input id="lsLon" inputmode="decimal" placeholder="-45.642"></label>
+        <button class="btn sec sm" type="button" id="lsGps">📍 Usar minha localização</button>
+      </div>
+      <div class="row"><button class="btn sm" type="button" id="lsAdd">Incluir</button></div>
+      <p class="hint" id="lsMsg"></p>
+    </div>
+    <div class="abasec" data-aba="usuarios">
+      <h4>Usuários</h4>
+      <span class="hint">Cadastrar, mudar perfil, desativar e definir senhas.</span>
+      <div class="row"><a class="btn sec sm" href="usuarios.html">Abrir cadastro de usuários</a></div>
+    </div>
+    <div class="abasec" data-aba="excl" id="secExcl">
+      <h4>LVIs excluídas</h4>
+      <span class="hint">Cópia completa de cada LVI apagada (com as OBS e o histórico), quem apagou, quando e a justificativa. O PDF e as fotos continuam guardados.</span>
+      <div id="exclLista" style="margin-top:10px"></div>
+    </div>
+    <div class="abasec" data-aba="sug" id="secSug">
+      <h4>Sugestões de alteração</h4>
+      <span class="hint">Anote o que quer mudar no site. Fica guardado no banco, só para administradores.</span>
+      <label class="f" style="margin-top:8px">Tela / perfil<input id="sugTela" placeholder="ex.: Painel visto pela executora"></label>
+      <label class="f" style="margin-top:8px">Sugestão<textarea id="sugTexto" placeholder="Descreva a alteração"></textarea></label>
+      <div class="row"><button class="btn sm" type="button" id="sugSalvar">Salvar sugestão</button><button class="btn sec sm" type="button" id="sugCopiar">Copiar as pendentes</button><label class="chk hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sugVerTodas" style="width:auto;margin:0"> mostrar resolvidas</label></div>
+      <p class="hint" id="sugMsg"></p>
+      <div id="sugLista"></div>
+    </div>
+  </div>
+</div>
+
+<div class="modal" id="modal" hidden>
+  <div class="mbox" role="dialog" aria-modal="true">
+    <button class="fechar" type="button" id="mFechar" aria-label="Fechar">×</button>
+    <h3 id="mCod"></h3>
+    <div class="meta" id="mMeta"></div>
+    <div class="txt" id="mDesc"></div>
+    <div class="hist" id="mHist"></div>
+    <div class="mform" id="mForm"></div>
+  </div>
+</div>
+
+<dialog id="dlgApagar" class="dlg">
+  <form method="dialog" id="fApagar">
+    <h3>Apagar LVI</h3>
+    <p id="apCod" class="code"></p>
+    <p class="hint">A LVI sai do painel, com as OBS dela. Uma cópia completa fica guardada para o administrador, com a sua justificativa. Se for a última LVI registrada, o número volta a ficar livre; se não for, o número não é reaproveitado.</p>
+    <label class="f">Justificativa (obrigatória)<textarea id="apJust" minlength="10" required placeholder="Ex.: LVI duplicada, aplicada por engano na frente errada…"></textarea></label>
+    <p class="hint" id="apMsg"></p>
+    <div class="row"><button class="btn" type="submit" id="apOk" style="background:var(--nc)">Apagar LVI</button><button class="btn sec" type="button" id="apCancelar">Cancelar</button></div>
+  </form>
+</dialog>
+
+<div class="login" id="login" hidden>
+  <form class="lbox" id="loginForm">
+    <span class="logo">JGP</span>
+    <h2>Supervisão de SST · Entrar</h2>
+    <label class="f">E-mail<input id="lEmail" type="email" autocomplete="username" required></label>
+    <label class="f">Senha<input id="lSenha" type="password" autocomplete="current-password" required></label>
+    <button class="btn" type="submit" id="lBtn">Entrar</button>
+    <button class="lnk" type="button" id="lEsqueci">Esqueci minha senha</button>
+    <p class="hint" id="lMsg"></p>
+  </form>
+</div>
+
+<div class="login" id="boxSenha" hidden>
+  <form class="lbox" id="fSenha">
+    <span class="logo">JGP</span>
+    <h2 id="sTit">Definir nova senha</h2>
+    <label class="f">Nova senha (mínimo 8 caracteres)<input id="s1" type="password" minlength="8" autocomplete="new-password" required></label>
+    <label class="f">Repita a nova senha<input id="s2" type="password" minlength="8" autocomplete="new-password" required></label>
+    <button class="btn" type="submit" id="sBtn">Salvar senha</button>
+    <button class="btn sec" type="button" id="sCancelar" style="width:100%;margin-top:6px">Cancelar</button>
+    <p class="hint" id="sMsg"></p>
+  </form>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="nuvem.js"></script>
+<script src="word.js"></script>
+<script>
+"use strict";
+/* Mesma URL e chave das outras páginas */
+const SUPABASE_URL = "https://fvmidzcpdtjzddmwwrox.supabase.co";
+const SUPABASE_KEY = "sb_publishable_fUtdkm3BPxgaLMAQfGz40w_imqGqU7x";
+const BUCKET = "lv-arquivos";
+let LOTE = null;   // Rev6: inspeções marcadas para baixar em lote (null = modo desligado)
+
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;" }[c]));
+const dataBR = (iso) => { if (!iso) return ""; const [y,m,d] = String(iso).slice(0,10).split("-"); return `${d}/${m}/${y}`; };
+const isoLocal = (d) => { d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0,10); };
+const hojeISO = () => isoLocal(new Date());
+const diasAtras = (n) => { const d = new Date(); d.setDate(d.getDate() - n); return isoLocal(d); };
+const fmt = (n) => Number(n).toLocaleString("pt-BR");
+const sb = (window.supabase && !SUPABASE_URL.startsWith("COLE"))
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, autoRefreshToken: true, storageKey: "lvsst_auth" } })
+  : null;
+
+const MODO_TESTE = true;   // AMBIENTE DE TESTE (lvi-sst-teste): sempre em modo teste
+const SUF = MODO_TESTE ? "_teste" : "";
+const ls = { get(k){ try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } }, set(k,v){ try { localStorage.setItem(k, JSON.stringify(v)); } catch {} }, del(k){ try { localStorage.removeItem(k); } catch {} } };
+let PERFIL_CACHE = ls.get("lvsst_perfil");
+// simulação (só admin): muda o que a tela mostra, nunca o que o banco permite
+let SIM = (() => { try { return JSON.parse(sessionStorage.getItem("lvsst_sim")); } catch { return null; } })();
+const papel = () => (PERFIL?.papel === "admin" && SIM?.papel) || PERFIL?.papel;
+const empresa = () => (PERFIL?.papel === "admin" && SIM?.papel === "executora") ? SIM.empresa : PERFIL?.empresa;
+const simulando = () => !!(PERFIL?.papel === "admin" && SIM?.papel);
+function bloqueioSim(){ if (!simulando()) return false; alert("Simulação de perfil: as ações de gravar ficam desativadas. Saia da simulação para fazer de verdade."); return true; }
+let PERFIL = null, TRAT = new Map(), DADOS = { nc: [], lv: [], hist: [], lvAll: [] }, VIS = { lv: [], nc: [] }, INSP_SEL = null, carregadoEm = null;
+const GRAVS = ["Crítica","Alta","Média","Baixa"];
+
+/* ---------- login ---------- */
+async function iniciar(){
+  // sem internet em campo: com login anterior neste aparelho, libera as ações (sem o Painel)
+  if (!sb) { if (PERFIL_CACHE) { modoOffline(); return; } mostrarLogin("Sem conexão. Conecte-se à internet para o primeiro acesso."); return; }
+  let ses = null;
+  try { ses = (await sb.auth.getSession()).data.session; } catch {}
+  if (ses) { if (!navigator.onLine && PERFIL_CACHE) { modoOffline(); return; } await entrar(ses.user); return; }
+  if (PERFIL_CACHE && !navigator.onLine) { modoOffline(); return; }
+  mostrarLogin("");
+}
+function cabecalhoPerfil(){
+  const nome = (PERFIL.nome || PERFIL.email || "").split(" ")[0];
+  const b = $("#btnUser"); b.hidden = false; b.textContent = nome + " ▾";
+  const exec = papel() === "executora";
+  const soConsulta = papel() === "consulta" || exec;   // nenhum dos dois aplica LV
+  $("#ola").textContent = "Olá, " + nome;
+  $("#sub").textContent = exec ? `Executora${empresa() ? " · " + empresa() : ""}: responda às observações em aberto e solicite o encerramento.`
+    : papel() === "consulta" ? "Seu acesso é de consulta." : "";
+  $("#acoes").hidden = soConsulta;
+  $("#sideAdm").hidden = PERFIL.papel !== "admin";
+  $("#side").hidden = false; $("#btnMenu").hidden = false; document.body.classList.add("temside");
+  $("#fab").hidden = soConsulta;
+  mostrarPag();
+  $("#muWho").innerHTML = `${esc(PERFIL.nome)}<br>${esc(PERFIL.email)} · perfil ${esc(PERFIL.papel)}${PERFIL.empresa ? " · " + esc(PERFIL.empresa) : ""}`;
+  const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" };
+  $("#simFaixa").hidden = !simulando();
+  if (simulando()) $("#simFaixa").innerHTML = `👁 Simulando a visão de <b>${rot[SIM.papel]}${SIM.papel === "executora" ? " · " + esc(SIM.empresa) : ""}</b> · ações de gravar desativadas<button type="button" id="simSug">💬 Anotar sugestão</button><button type="button" id="simSair">Sair da simulação</button>`;
+  $("#swTeste").checked = MODO_TESTE; $("#faixaTeste").hidden = !MODO_TESTE;
+  // avisos de registros concluídos neste aparelho e ainda não enviados
+  const av = [], lv = ls.get("lvsst_estado_v1" + SUF), ia = ls.get("lvaberta_estado_v1" + SUF);
+  if (lv?.final && !lv.final.sync?.ok) av.push(`A LV <b>${esc(lv.final.codigo)}</b> foi concluída mas ainda não foi enviada ao banco. <a href="lv.html?nova=1">Abrir</a>`);
+  if (ia?.final && !ia.final.sync?.ok) av.push(`O registro avulso <b>${esc(ia.final.codigo)}</b> tem dados ainda não enviados ao banco. <a href="avulso.html?nova=1">Abrir</a>`);
+  $("#avisos").innerHTML = soConsulta ? "" : av.map((t) => `<div class="aviso">⚠ ${t}</div>`).join("");
+  montarRascunhosHome();
+}
+function modoOffline(){
+  PERFIL = PERFIL_CACHE; $("#login").hidden = true; $("#app").hidden = false;
+  cabecalhoPerfil(); $("#painel").hidden = true; $("#offline").hidden = false;
+  addEventListener("online", () => location.reload(), { once: true });
+}
+function mostrarLogin(msg){ $("#login").hidden = false; $("#app").hidden = true; $("#lMsg").textContent = msg || ""; }
+async function entrar(user){
+  const { data: p } = await sb.from("perfis").select("nome,papel,ativo,empresa").eq("id", user.id).maybeSingle();
+  if (p && p.ativo === false) { await sb.auth.signOut(); mostrarLogin("Este usuário está desativado."); return; }
+  PERFIL = { id: user.id, email: user.email, nome: p?.nome || user.email, papel: p?.papel || "inspetor", empresa: p?.empresa || "" };
+  // a executora nunca trabalha em modo teste
+  if (PERFIL.papel === "executora" && MODO_TESTE) { ls.del("lvsst_modo_teste"); location.reload(); return; }
+  ls.set("lvsst_perfil", PERFIL); PERFIL_CACHE = PERFIL;
+  $("#login").hidden = true; $("#app").hidden = false; $("#painel").hidden = false; $("#offline").hidden = true;
+  cabecalhoPerfil();
+  $("#fDe").value = diasAtras(90); $("#fAte").value = hojeISO();
+  $("#faixaTeste").hidden = !MODO_TESTE; $("#btnApagarTestes").hidden = !(MODO_TESTE && PERFIL.papel === "admin");
+  if (PERFIL.papel !== "admin" && SIM) { SIM = null; try { sessionStorage.removeItem("lvsst_sim"); } catch {} }
+  await carregar();
+}
+$("#loginForm").addEventListener("submit", async (e) => {
+  e.preventDefault(); if (!sb) return;
+  $("#lBtn").disabled = true; $("#lMsg").textContent = "Entrando…";
+  const { data, error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
+  $("#lBtn").disabled = false;
+  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + error.message; return; }
+  $("#lSenha").value = ""; await entrar(data.user);
+});
+$("#btnUser").addEventListener("click", (e) => { e.stopPropagation(); $("#menuUsr").hidden = !$("#menuUsr").hidden; });
+document.addEventListener("click", (e) => { if (!$("#menuUsr").hidden && !e.target.closest("#menuUsr")) $("#menuUsr").hidden = true; });
+$("#btnPrefs").addEventListener("click", () => { $("#menuUsr").hidden = true; window.Prefs && Prefs.abrir(); });
+$("#btnSair").addEventListener("click", async () => {
+  if (!confirm(`Sair do usuário ${PERFIL.nome}?`)) return;
+  try { await sb?.auth.signOut(); } catch {}
+  try { sessionStorage.removeItem("lvsst_sim"); } catch {}
+  ls.del("lvsst_perfil"); location.reload();
+});
+
+/* ---------- senha ---------- */
+function mostrarSenha(modo){
+  $("#boxSenha").hidden = false; $("#s1").value = $("#s2").value = ""; $("#sMsg").textContent = "";
+  $("#sTit").textContent = modo === "recuperacao" ? "Definir nova senha" : "Trocar minha senha";
+  $("#sCancelar").hidden = modo === "recuperacao"; setTimeout(() => $("#s1").focus(), 50);
+}
+$("#lEsqueci").addEventListener("click", async () => {
+  const email = $("#lEmail").value.trim();
+  if (!email) { $("#lMsg").textContent = "Digite o seu e-mail acima e toque de novo em “Esqueci minha senha”."; $("#lEmail").focus(); return; }
+  if (!sb) { $("#lMsg").textContent = "Sem conexão com o banco de dados."; return; }
+  $("#lMsg").textContent = "Enviando…";
+  const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+  $("#lMsg").textContent = error && !/not authorized|rate limit/i.test(error.message)
+    ? "Não foi possível enviar: " + error.message
+    : "Se o e-mail estiver cadastrado, chegará uma mensagem com um link para criar a nova senha (veja também o spam). Se não chegar em alguns minutos, peça ao administrador uma senha provisória.";
+});
+$("#btnTrocar").addEventListener("click", () => { $("#menuUsr").hidden = true; if (!sb || !navigator.onLine) { alert("Para trocar a senha é preciso estar conectado à internet."); return; } mostrarSenha("troca"); });
+$("#sCancelar").addEventListener("click", () => { $("#boxSenha").hidden = true; });
+$("#fSenha").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const a = $("#s1").value, b = $("#s2").value;
+  if (a.length < 8) { $("#sMsg").textContent = "A senha precisa ter pelo menos 8 caracteres."; return; }
+  if (a !== b) { $("#sMsg").textContent = "As duas senhas não são iguais."; return; }
+  $("#sBtn").disabled = true; $("#sMsg").textContent = "Salvando…";
+  const { error } = await sb.auth.updateUser({ password: a });
+  $("#sBtn").disabled = false;
+  if (error) { $("#sMsg").textContent = /different|same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : "Não foi possível salvar: " + error.message; return; }
+  $("#boxSenha").hidden = true; history.replaceState(null, "", location.pathname);
+  alert("Senha alterada. Use a nova senha nos próximos acessos.");
+  const { data } = await sb.auth.getSession(); if (data.session && !PERFIL) await entrar(data.session.user);
+});
+if (sb) sb.auth.onAuthStateChange((ev) => { if (ev === "PASSWORD_RECOVERY") { $("#login").hidden = true; mostrarSenha("recuperacao"); } });
+if (location.hash === "#esqueci") setTimeout(() => { $("#lMsg").textContent = "Digite o seu e-mail e toque em “Esqueci minha senha”."; $("#lEmail").focus(); }, 300);
+
+
+/* ---------- Rev. 8: menu lateral e páginas (Painel principal, Análise de dados, LVIs, Observações) ---------- */
+const PAGINAS = { painel: "Painel principal", analise: "Análise de dados", lvis: "LVIs", obs: "Observações" };
+let PAG = "painel";
+function pagDoHash(){ const m = location.hash.match(/^#\/(\w+)/); return m && PAGINAS[m[1]] ? m[1] : "painel"; }
+function mostrarPag(){
+  const ant = PAG; PAG = pagDoHash();
+  document.body.dataset.pag = PAG;
+  $("#titPag").textContent = PAGINAS[PAG];
+  document.querySelectorAll("[data-em]").forEach((el) => { el.hidden = !el.dataset.em.split(" ").includes(PAG); });
+  document.querySelectorAll("#side a[data-pag]").forEach((a) => a.classList.toggle("on", a.dataset.pag === PAG));
+  if (PAG === "painel" && ant !== "painel") { INSP_SEL = null; $("#fStatus").value = "__abertos"; }
+  if (PAG !== "lvis" && LOTE) { LOTE = null; $("#loteBar").hidden = true; }
+  document.body.classList.remove("aberto", "fabon"); $("#fabMenu").hidden = true;
+  if (DADOS.lv.length || carregadoEm) render();
+  if (PAG === "painel" && MAPA) setTimeout(() => MAPA.invalidateSize(), 60);
+  if (ant !== PAG) scrollTo(0, 0);
+}
+function irPara(pag){ if (pagDoHash() === pag) mostrarPag(); else location.hash = "#/" + pag; }
+addEventListener("hashchange", () => { if (/^#\//.test(location.hash)) mostrarPag(); });
+$("#btnMenu").addEventListener("click", (e) => { e.stopPropagation(); document.body.classList.add("aberto"); });
+document.addEventListener("click", (e) => { if (document.body.classList.contains("aberto") && !e.target.closest("#side, #btnMenu")) document.body.classList.remove("aberto"); });
+$("#btnRecolher").addEventListener("click", () => { document.body.classList.toggle("rec"); ls.set("lvsst_menu_recolhido", document.body.classList.contains("rec")); if (MAPA) setTimeout(() => MAPA.invalidateSize(), 250); });
+if (ls.get("lvsst_menu_recolhido")) document.body.classList.add("rec");
+$("#fab").addEventListener("click", (e) => { e.stopPropagation(); const on = $("#fabMenu").hidden; $("#fabMenu").hidden = !on; document.body.classList.toggle("fabon", on); });
+document.addEventListener("click", (e) => { if (!$("#fabMenu").hidden && !e.target.closest("#fab, #fabMenu")) { $("#fabMenu").hidden = true; document.body.classList.remove("fabon"); } });
+
+/* ---------- Rev. 9: OBS em aberto perto de mim (raio de 500 m) ---------- */
+const RAIO_PERTO = 500;
+let PERTO = null;   // { lat, lon } quando o filtro está ligado
+function distM(a, b){ const R = 6371000, r = Math.PI / 180; const dLa = (b.lat - a.lat) * r, dLo = (b.lon - a.lon) * r;
+  const h = Math.sin(dLa / 2) ** 2 + Math.cos(a.lat * r) * Math.cos(b.lat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); }
+function ligarPerto(){
+  const b = $("#btnPerto");
+  if (PERTO) { PERTO = null; b.classList.remove("on"); b.textContent = "📍 Perto de mim"; render(); return; }
+  if (!navigator.geolocation) { alert("Este aparelho não informa a localização."); return; }
+  b.textContent = "📍 Localizando…";
+  navigator.geolocation.getCurrentPosition((pos) => {
+    PERTO = { lat: pos.coords.latitude, lon: pos.coords.longitude };
+    b.classList.add("on"); b.textContent = `📍 Até ${RAIO_PERTO} m de você · desligar`;
+    if (PAG === "painel" || PAG === "obs") render(); else irPara("obs");
+  }, (e) => { b.textContent = "📍 Perto de mim"; alert("Não foi possível obter a localização: " + (e.message || "permissão negada") + "."); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
+}
+$("#btnPerto").addEventListener("click", ligarPerto);
+if (/[?&]perto=1/.test(location.search)) setTimeout(ligarPerto, 1500);
+
+/* ---------- meus rascunhos (LV e registro avulso) ---------- */
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-ratual]"); if (!b) return;
+  if (!navigator.onLine) { alert("Sem internet: os rascunhos de outros aparelhos aparecem quando a conexão voltar."); return; }
+  b.disabled = true; b.textContent = "🔄 Atualizando…"; NUVEM_EM = 0; await montarRascunhosHome();
+});
+// Rev. 8: ficam no aparelho e, com internet, na conta do usuário (tabela "rascunhos"): aparecem em qualquer aparelho em que ele entrar.
+// Visíveis só para o dono; eliminados RASC_DIAS dias após a última alteração.
+const RASC_DIAS = window.Nuvem ? Nuvem.RASC_DIAS : 5;
+const RASC = {
+  LV: { atual: "lvsst_estado_v1" + SUF, lista: "lvsst_rascunhos_v1" + SUF, pagina: "lv.html", nome: "LV" },
+  IA: { atual: "lvaberta_estado_v1" + SUF, lista: "lvaberta_rascunhos_v1" + SUF, pagina: "avulso.html", nome: "registro avulso" }
+};
+function rascVazio(tipo, st){
+  if (!st || !st.h) return true;
+  const cab = st.h.obs?.trim() || st.h.atividade || st.h.ponto || st.h.km || st.h.resp;
+  if (tipo === "IA") return !cab && !(st.a || []).length;
+  return !cab && !Object.values(st.r || {}).some((r) => (r.v && r.v !== "NA") || r.desc?.trim() || r.sug?.trim() || r.fotos?.length || r.fotos2?.length);
+}
+const rascVelho = (st) => st.alterado && Date.parse(st.alterado) < Date.now() - RASC_DIAS * 864e5;
+async function apagarFotosDe(ids){
+  if (!ids.length) return;
+  await new Promise((res) => {
+    try {
+      const r = indexedDB.open("lvsst_fotos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("f");
+      r.onerror = () => res();
+      r.onsuccess = () => {
+        const st = r.result.transaction("f", "readwrite").objectStore("f"); const c = st.openKeyCursor ? st.openKeyCursor() : st.openCursor();
+        c.onsuccess = () => { const cur = c.result; if (!cur) return res(); if (ids.some((id) => String(cur.key).startsWith(id))) st.delete(cur.key); cur.continue(); };
+        c.onerror = () => res();
+      };
+    } catch { res(); }
+  });
+}
+// lista os rascunhos de um tipo; apaga os vencidos deste aparelho
+async function rascunhosDe(tipo){
+  const k = RASC[tipo], venc = [];
+  let lista = ls.get(k.lista) || [];
+  const fica = lista.filter((st) => { if (rascVelho(st)) { venc.push(st.id); return false; } return true; });
+  if (venc.length) ls.set(k.lista, fica);
+  let atual = ls.get(k.atual);
+  if (atual && !atual.final && !rascVazio(tipo, atual) && rascVelho(atual)) { venc.push(atual.id); ls.del(k.atual); atual = null; }
+  if (venc.length) await apagarFotosDe(venc);
+  const todos = [...fica.filter((st) => !rascVazio(tipo, st))];
+  if (atual && !atual.final && !rascVazio(tipo, atual)) todos.push({ ...atual, _atual: true });
+  return todos.filter((st) => !st.dono || st.dono === PERFIL?.id).sort((a, b) => (b.alterado || "").localeCompare(a.alterado || ""));
+}
+function rascTitulo(st){
+  const loc = st.h.ponto === "__outro" ? st.h.ponto_outro : st.h.ponto;
+  const atv = st.h.atividade === "__outra" ? st.h.atividade_outra : st.h.atividade;
+  return [dataBR(st.h.data), atv, loc, st.h.km ? "km " + st.h.km : ""].filter(Boolean).join(" · ") || "Sem cabeçalho preenchido";
+}
+function rascExpira(st){
+  if (!st.alterado) return "";
+  const h = Math.max(0, Math.round((Date.parse(st.alterado) + RASC_DIAS * 864e5 - Date.now()) / 36e5));
+  return h >= 24 ? `elimina em ${Math.ceil(h / 24)} dia${Math.ceil(h / 24) === 1 ? "" : "s"}` : `elimina em ${h} h`;
+}
+let NUVEM_EM = 0, NUVEM_RODANDO = false;
+function pendenteNuvem(tipo, st){
+  const c = ls.get("lvsst_nuvem_" + tipo + SUF + "_" + PERFIL?.id) || {};
+  return !c[st.id] || (st.alterado && new Date(st.alterado).toISOString() > (c[st.id].alt || ""));
+}
+async function montarRascunhosHome(){
+  await desenharRascunhos();
+  // traz da conta os rascunhos feitos em outros aparelhos e envia os deste (no máximo a cada 15 s)
+  if (!window.Nuvem || !sb || !PERFIL || !navigator.onLine || NUVEM_RODANDO || Date.now() - NUVEM_EM < 15000) return;
+  if (!(papel() === "inspetor" || papel() === "admin") || simulando()) return;
+  NUVEM_RODANDO = true;
+  try {
+    Nuvem.iniciar({ sb, uid: PERFIL.id, teste: MODO_TESTE });
+    await Nuvem.sincronizar("LV", true); await Nuvem.sincronizar("IA", true);
+    NUVEM_EM = Date.now();
+  } finally { NUVEM_RODANDO = false; }
+  await desenharRascunhos();
+}
+async function desenharRascunhos(){
+  for (const [tipo, alvo] of [["LV", "#rascLV"], ["IA", "#rascIA"]]) {
+    const box = $(alvo);
+    if (!PERFIL || !(papel() === "inspetor" || papel() === "admin")) { box.hidden = true; continue; }
+    const l = await rascunhosDe(tipo);
+    box.hidden = !l.length;
+    if (!l.length) { box.innerHTML = ""; continue; }
+    const k = RASC[tipo];
+    box.innerHTML = `<h3 style="display:flex;align-items:center;gap:8px">📝 Meus rascunhos de ${k.nome} (${l.length})<span style="flex:1"></span><button class="btn sec sm" type="button" data-ratual>🔄 Atualizar</button></h3>${NUVEM_EM ? `<p class="hint" style="margin:-4px 0 6px">Atualizado às ${new Date(NUVEM_EM).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</p>` : ""}
+      <p class="hint">Visíveis só para você, em qualquer aparelho em que entrar com o seu login. São eliminados automaticamente ${RASC_DIAS} dias depois da última alteração.</p>
+      ${tipo === "LV" ? `<div class="row" style="margin:6px 0 8px"><a class="btn sm" href="lv.html?lote=1">📤 Concluir e enviar em lote</a></div>` : ""}
+      ${l.map((st) => `<div class="ritem"><div class="rt"><b>${esc(rascTitulo(st))}</b>${tipo === "LV" ? (() => { const n = Object.values(st.r || {}).filter((r) => r.v && r.v !== "NA").length; return n ? `${n} resposta${n === 1 ? "" : "s"} C/NC/CI` : "só NA até agora"; })() : `${(st.a || []).length} apontamento(s)`}${st.alterado ? ` · alterado ${dataHoraBR(st.alterado)}` : ""} · <span class="exp">${rascExpira(st)}</span>${pendenteNuvem(tipo, st) ? ' · <span class="pend">⏳ ainda não enviado à sua conta</span>' : ' · <span class="nok">✅ na sua conta</span>'}</div>
+        <a class="btn sm" href="${k.pagina}?rascunho=${encodeURIComponent(st.id)}">Continuar</a>
+        <button class="ico" type="button" data-rdel="${tipo}|${esc(st.id)}" title="Excluir rascunho" aria-label="Excluir rascunho">🗑</button></div>`).join("")}`;
+  }
+}
+// atualiza a lista sempre que a tela inicial volta a aparecer (botão voltar, troca de aba, outra janela)
+addEventListener("pageshow", (e) => { if (e.persisted && PERFIL) { montarRascunhosHome(); carregar?.(); } });
+addEventListener("focus", () => { if (PERFIL) montarRascunhosHome(); });
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && PERFIL) montarRascunhosHome(); });
+addEventListener("storage", (e) => { if (PERFIL && /^(lvsst_estado|lvsst_rascunhos|lvaberta_estado|lvaberta_rascunhos)/.test(e.key || "")) montarRascunhosHome(); });
+document.addEventListener("click", async (e) => {
+  const b = e.target.closest("[data-rdel]"); if (!b) return;
+  const [tipo, id] = b.dataset.rdel.split("|"); const k = RASC[tipo];
+  if (!confirm("Excluir este rascunho, inclusive as fotos? Não dá para desfazer.")) return;
+  ls.set(k.lista, (ls.get(k.lista) || []).filter((st) => st.id !== id));
+  const at = ls.get(k.atual); if (at && at.id === id && !at.final) ls.del(k.atual);
+  await apagarFotosDe([id]);
+  if (window.Nuvem && PERFIL) { Nuvem.iniciar({ sb, uid: PERFIL.id, teste: MODO_TESTE }); await Nuvem.excluir(tipo, id); }
+  desenharRascunhos();
+});
+
+/* ---------- modo teste ---------- */
+const CHAVES_TESTE = ["lvsst_estado_v1_teste","lvaberta_estado_v1_teste","lvsst_rascunhos_v1_teste","lvaberta_rascunhos_v1_teste","lvsst_historico_v1_teste"];
+async function limparTestesDoAparelho(){
+  const ids = new Set();
+  for (const k of CHAVES_TESTE) { const t = localStorage.getItem(k) || ""; for (const m of t.matchAll(/"id":"((?:lv|ia)-[a-z0-9]+)"/g)) ids.add(m[1]); }
+  await new Promise((res) => {
+    try {
+      const r = indexedDB.open("lvsst_fotos", 1);
+      r.onupgradeneeded = () => r.result.createObjectStore("f");
+      r.onerror = () => res();
+      r.onsuccess = () => {
+        const st = r.result.transaction("f", "readwrite").objectStore("f"); const c = st.openKeyCursor ? st.openKeyCursor() : st.openCursor();
+        c.onsuccess = () => { const cur = c.result; if (!cur) return res(); if ([...ids].some((id) => String(cur.key).startsWith(id))) st.delete(cur.key); cur.continue(); };
+        c.onerror = () => res();
+      };
+    } catch { res(); }
+  });
+  CHAVES_TESTE.forEach((k) => ls.del(k));
+}
+$("#boxTeste").hidden = true;   // ambiente de teste: o modo teste é fixo (o interruptor mexeria também na produção)
+$("#swTeste").addEventListener("change", async (e) => {
+  if (e.target.checked) {
+    if (!confirm("Ligar o modo teste?\n\nEnquanto estiver ligado, LVs e registros avulsos ficam marcadas como TESTE (código #T001…), não contam na numeração real e o Painel mostra só os testes. Seus rascunhos reais ficam guardados à parte.")) { e.target.checked = false; return; }
+    ls.set("lvsst_modo_teste", "1");
+  } else {
+    const apagar = confirm("Desligar o modo teste.\n\nApagar também os dados de teste guardados NESTE aparelho (rascunhos e fotos de teste)?\n\nOK = apagar · Cancelar = manter");
+    if (apagar) await limparTestesDoAparelho();
+    ls.del("lvsst_modo_teste");
+  }
+  location.reload();
+});
+
+/* ---------- dados ---------- */
+let pedido = 0;
+async function carregar(){
+  const meu = ++pedido;
+  $("#status").textContent = "atualizando…";
+  const de = $("#fDe").value || "2000-01-01", ate = $("#fAte").value || "2100-12-31";
+  const [nc, lv, hist, lvAll] = await Promise.all([
+    sb.from("vw_nao_conformidades").select("*").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo").limit(10000),
+    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
+    // histórico completo (sem o filtro de datas) para os mapas de calor e a recorrência
+    sb.from("vw_nao_conformidades").select("id,lv_id,data,tipo,status,grupo,item,pergunta,descricao,local,atividade,projeto,executora,inspetor,tipo_inspecao,importada,teste").eq("teste", MODO_TESTE).order("data").limit(20000),
+    // datas de todas as inspeções (para os mapas mostrarem só dias/semanas com inspeção)
+    sb.from("lvs").select("id,data,tipo,projeto,executora,local,inspetor,atividade,teste").eq("teste", MODO_TESTE).limit(20000)
+  ]);
+  if (meu !== pedido) return; // chegou resposta de um filtro mais novo
+  if (nc.error || lv.error) { $("#status").textContent = "erro: " + (nc.error || lv.error).message; return; }
+  await carregarTratativas();
+  if (meu !== pedido) return;
+  DADOS = { nc: nc.data, lv: lv.data, hist: (hist.error ? nc.data : hist.data).filter((x) => x.tipo !== "RA"), lvAll: lvAll.error ? lv.data : lvAll.data }; carregadoEm = new Date();
+  if (INSP_SEL && !DADOS.lv.some((x) => x.id === INSP_SEL)) INSP_SEL = null;
+  montarOpcoes(); render();
+}
+async function carregarTratativas(){
+  const { data, error } = await sb.from("nc_tratativas").select("*").order("id").limit(20000);
+  TRAT = new Map();
+  if (error) return;   // banco ainda sem a tabela: segue sem histórico
+  for (const t of data) { if (!TRAT.has(t.nc_id)) TRAT.set(t.nc_id, []); TRAT.get(t.nc_id).push(t); }
+}
+function montarOpcoes(){
+  const todos = [...DADOS.nc, ...DADOS.lv];
+  for (const [id, campo] of [["fProjeto","projeto"],["fExecutora","executora"],["fLocal","local"],["fInspetor","inspetor"]]) {
+    const sel = $("#" + id), atual = sel.value;
+    const vals = [...new Set(todos.map((x) => x[campo]).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+    sel.innerHTML = `<option value="">Todos</option>` + vals.map((v) => `<option${v === atual ? " selected" : ""}>${esc(v)}</option>`).join("");
+  }
+}
+const PEDIDO = "Encerramento solicitado", PRORROG = "Prorrogação solicitada";
+const pendente = (x) => x.status === PEDIDO || x.status === PRORROG;
+const aberto = (x) => x.status === "Aberta" || x.status === "Em atendimento" || pendente(x);
+const avaliador = () => papel() === "inspetor" || papel() === "admin";
+// executora (ou admin) responde a qualquer OBS em aberto; pedidos novos só sem outro pedido pendente
+const podeResponder = (x) => (papel() === "executora" || papel() === "admin") && x.tipo === "NC" && aberto(x);
+const ROT_TRAT = { solicitacao: "Solicitação de encerramento", informacao: "Informação para acompanhamento", prorrogacao: "Solicitação de prorrogação de prazo", outro: "Outro motivo",
+  aceite: "Encerramento aceito", rejeicao: "Encerramento rejeitado", prorrogacao_aceita: "Prorrogação aceita", prorrogacao_rejeitada: "Prorrogação rejeitada",
+  encerramento_direto: "Encerrada pela supervisão", mensagem: "Mensagem da supervisão", verificacao: "Verificação em campo (reinspeção)" };
+const DA_EXECUTORA = new Set(["solicitacao", "informacao", "prorrogacao", "outro"]);
+const MOTIVOS = [["solicitacao", "Solicitação de encerramento"], ["informacao", "Envio de informação para acompanhamento"], ["prorrogacao", "Solicitação de prorrogação de prazo"], ["outro", "Outro motivo"]];
+// prazo comparado com hoje (dia do envio)
+function situacaoPrazo(prazo, dia = hojeISO()){
+  if (!prazo) return { cls: "nd", txt: "Sem prazo definido (OBS da versão antiga ou sem criticidade)." };
+  const d = Math.round((new Date(prazo + "T12:00:00") - new Date(dia + "T12:00:00")) / 864e5);
+  if (d >= 0) return { cls: "ok", txt: `Prazo: ${dataBR(prazo)} · dentro do prazo (${d === 0 ? "vence hoje" : `faltam ${d} dia${d === 1 ? "" : "s"}`}).` };
+  return { cls: "no", txt: `Prazo: ${dataBR(prazo)} · fora do prazo (vencido há ${-d} dia${d === -1 ? "" : "s"}).` };
+}
+const dataHoraBR = (iso) => { const d = new Date(iso); return d.toLocaleDateString("pt-BR") + " " + d.toTimeString().slice(0, 5); };
+const vencida = (x) => x.tipo === "NC" && aberto(x) && x.prazo_limite && x.prazo_limite < hojeISO();
+function filtroComum(x, origem){
+  for (const [id, campo] of [["fProjeto","projeto"],["fExecutora","executora"],["fLocal","local"],["fInspetor","inspetor"]]) {
+    const v = $("#" + id).value; if (v && x[campo] !== v) return false;
+  }
+  const og = $("#fOrigem").value; if (og && origem !== og) return false;
+  const busca = $("#fBusca").value.trim().toLowerCase();
+  if (busca && !Object.values(x).some((v) => v != null && String(v).toLowerCase().includes(busca))) return false;
+  return true;
+}
+const visivelSim = (x) => !(simulando() && SIM.papel === "executora") || (!x.teste && String(x.executora || "").trim().toLowerCase() === String(SIM.empresa || "").trim().toLowerCase());
+function filtrar(){
+  const lv = DADOS.lv.filter((x) => visivelSim(x) && filtroComum(x, x.tipo));
+  const todos = DADOS.nc.filter((x) => visivelSim(x) && filtroComum(x, x.tipo_inspecao));
+  const ncBase = todos.filter((x) => x.tipo !== "RA");      // base dos indicadores (registro de ação não é OBS)
+  const st = $("#fStatus").value, gv = $("#fGrav").value, tp = $("#fTipo").value;
+  const fonte = tp === "RA" || INSP_SEL ? todos : ncBase;
+  let nc = fonte.filter((x) => {
+    if (PERTO) { if (!aberto(x) || x.lat == null || x.lon == null) return false; x._dist = distM(PERTO, x); if (x._dist > RAIO_PERTO) return false; }
+    if (INSP_SEL && x.lv_id !== INSP_SEL) return false;
+    if (tp && x.tipo !== tp) return false;
+    if (x.tipo === "RA") return true;
+    if (gv && x.gravidade !== gv) return false;
+    if (st === "__abertos") return aberto(x);
+    if (st === "__venc") return vencida(x);
+    if (st === "__pedidos") return pendente(x);
+    if (PERTO) return true;
+    return !st || x.status === st;
+  });
+  if (PERTO) nc = nc.slice().sort((a, b) => a._dist - b._dist);
+  return { lv, nc, ncBase };
+}
+
+/* ---------- tela ---------- */
+function render(){
+  const { lv, nc, ncBase } = filtrar(); VIS = { lv, nc };
+  // indicadores
+  const lvs = lv.filter((x) => x.tipo !== "IA"), ias = lv.filter((x) => x.tipo === "IA");
+  const med = lvs.length ? lvs.reduce((a, x) => a + Number(x.conformidade || 0), 0) / lvs.length : null;
+  const abertos = ncBase.filter(aberto);
+  const k = [
+    ["Inspeções", fmt(lv.length), `${lvs.length} LV · ${ias.length} registro${ias.length === 1 ? "" : "s"} avulso${ias.length === 1 ? "" : "s"}`],
+    ["Conformidade média (LVs)", med == null ? "—" : med.toFixed(1).replace(".", ",") + "%", ""],
+    ["OBS em aberto", fmt(abertos.length), `de ${fmt(ncBase.length)} registradas`],
+    ["Vencidas", fmt(ncBase.filter(vencida).length), "em aberto fora do prazo", ncBase.some(vencida)],
+    ["Críticas em aberto", fmt(abertos.filter((x) => x.gravidade === "Crítica").length), "", abertos.some((x) => x.gravidade === "Crítica")],
+    ["Corrigidas na hora (CI)", fmt(ncBase.filter((x) => x.tipo === "CI").length), ""],
+    ["Pedidos pendentes", fmt(ncBase.filter(pendente).length), "encerramento ou prorrogação aguardando avaliação", avaliador() && ncBase.some(pendente)]
+  ];
+  $("#kpis").innerHTML = k.map(([t, v, s, alerta]) => `<div class="kpi${alerta ? " alerta" : ""}"><b>${v}</b><span>${t}${s ? `<br>${s}` : ""}</span></div>`).join("");
+  // pedidos de encerramento aguardando o inspetor / admin (todos os carregados, sem filtros)
+  const pend = DADOS.nc.filter((x) => pendente(x) && visivelSim(x)).length;
+  $("#pedidos").hidden = !(avaliador() && pend);
+  if (pend && avaliador()) $("#pedidos").innerHTML = `<b>📨 ${pend} pedido${pend === 1 ? "" : "s"} (encerramento ou prorrogação) aguardando avaliação</b><button class="btn sm" type="button" id="verPedidos">Ver pedidos</button>`;
+  // gráficos (desvios em aberto, respeitando os filtros gerais)
+  const contar = (lista, chave) => { const m = new Map(); lista.forEach((x) => { const c = chave(x) || "—"; m.set(c, (m.get(c) || 0) + 1); }); return m; };
+  const porCrit = contar(abertos, (x) => x.gravidade);
+  barras("#gCrit", GRAVS.map((g) => [g, porCrit.get(g) || 0]), "gravidade");
+  barrasTema(ncBase);
+  const topN = (m, n, outros) => { const l = [...m].sort((a, b) => b[1] - a[1]); const t = l.slice(0, n); const r = l.slice(n).reduce((a, x) => a + x[1], 0); if (r) t.push([outros, r]); return t; };
+  barras("#gLocal", topN(contar(ncBase, (x) => x.local), 10, "Outros locais"), null, "registrada");
+  barras("#gAtiv", topN(contar(ncBase, (x) => x.atividade), 8, "Outras frentes"), null, "registrada");
+  analises();
+  mapaInspecoes(lv);
+  // caixa de inspeções
+  $("#totInsp").textContent = `(${fmt(lv.length)})`;
+  const noPainel = PAG === "painel", LIM = 5;
+  $("#totInsp").previousSibling.textContent = noPainel ? "Últimas inspeções enviadas " : "Inspeções ";
+  $("#listaInsp").innerHTML = lv.length ? (noPainel ? lv.slice().sort((p, q) => String(q.enviada_em || "").localeCompare(String(p.enviada_em || ""))).slice(0, LIM) : lv).map(cartaoInsp).join("") + (noPainel && lv.length > LIM ? `<a class="vertodas" href="#/lvis">Ver todas as LVIs (${fmt(lv.length)}) ›</a>` : "") : `<div class="vazio">Nenhuma inspeção com estes filtros.</div>`;
+  // caixa de desvios
+  const st = $("#fStatus").value;
+  const sel = INSP_SEL && DADOS.lv.find((x) => x.id === INSP_SEL);
+  $("#tituloDesv").firstChild.textContent = PERTO ? `OBS em aberto a até ${RAIO_PERTO} m ` : (st === "__abertos" ? "OBS em aberto" : st === "__venc" ? "OBS vencidas" : st === "__pedidos" ? "Pedidos aguardando avaliação" : "OBS") + " ";
+  $("#totDesv").textContent = `(${fmt(nc.length)})`;
+  $("#chipInsp").innerHTML = sel ? `<span class="chip">Só da inspeção ${esc(sel.codigo)}<button type="button" id="limparInsp" aria-label="Mostrar todas">×</button></span>` : "";
+  if ($("#limparInsp")) $("#limparInsp").onclick = () => { INSP_SEL = null; render(); };
+  $("#listaDesv").innerHTML = nc.length ? (noPainel ? nc.slice(0, LIM) : nc).map(cartaoNC).join("") + (noPainel && nc.length > LIM ? `<a class="vertodas" href="#/obs">Ver todas as OBS (${fmt(nc.length)}) ›</a>` : "") : `<div class="vazio">${st === "__abertos" ? "Nenhuma OBS em aberto com estes filtros. 👍" : "Nenhuma OBS com estes filtros."}</div>`;
+  $("#status").textContent = carregadoEm ? "atualizado às " + carregadoEm.toTimeString().slice(0, 5) : "";
+}
+function barras(alvo, dados, tagClasse, rotulo = "em aberto"){
+  const max = Math.max(1, ...dados.map((d) => d[1]));
+  const tot = dados.reduce((a, d) => a + d[1], 0);
+  $(alvo).innerHTML = tot ? dados.map(([r, n]) => `<div class="barra" title="${esc(r)}: ${n} OBS ${rotulo === "em aberto" ? rotulo : rotulo + (n === 1 ? "" : "s")}">
+      <span class="rot">${tagClasse ? `<span class="tag ${esc(r)}">${esc(r)}</span>` : esc(r)}</span>
+      <span class="trilho"><span class="v" style="display:block;width:${n ? Math.max(2, (n / max) * 100) : 0}%"></span></span>
+      <span class="n">${n}</span></div>`).join("")
+    : `<div class="semdados">${rotulo === "em aberto" ? "Nenhuma OBS em aberto." : "Nenhuma OBS no período."}</div>`;
+}
+/* ---------- análises: tema, mapas de calor e recorrência ---------- */
+const TEMA = (x) => x.grupo || "Sem tema";
+function barrasTema(lista){
+  const m = new Map();
+  for (const x of lista) { const t = TEMA(x), o = m.get(t) || [0, 0]; aberto(x) ? o[0]++ : o[1]++; m.set(t, o); }
+  const l = [...m].sort((a, b) => (b[1][0] + b[1][1]) - (a[1][0] + a[1][1]));
+  const max = Math.max(1, ...l.map(([, o]) => o[0] + o[1]));
+  $("#gGrupo").innerHTML = l.length ? l.map(([t, [a, f]]) => `<div class="barra" title="${esc(t)}: ${a + f} OBS (${a} em aberto, ${f} encerradas ou da versão antiga)">
+      <span class="rot">${esc(t)}</span>
+      <span class="trilho"><span class="v2" style="width:${Math.max(2, ((a + f) / max) * 100)}%">${a ? `<i style="flex:${a};background:var(--bar)"></i>` : ""}${f ? `<i style="flex:${f};background:#b9bcc4"></i>` : ""}</span></span>
+      <span class="n">${a + f}</span></div>`).join("") : `<div class="semdados">Nenhuma OBS no período.</div>`;
+}
+const RAMPA = ["#cce3fd","#9dc8f7","#6aabf1","#338ced","#2370cd","#1757ac","#0e3d7e"];
+function corCalor(n, max){ if (!n) return ""; const i = max <= 1 ? 3 : Math.round(((n - 1) / (max - 1)) * (RAMPA.length - 1)); return `background:${RAMPA[i]};color:${i >= 3 ? "#fff" : "#1d1d1f"}`; }
+const addDias = (iso, d) => { const t = new Date(iso + "T12:00:00"); t.setDate(t.getDate() + d); return isoLocal(t); };
+const segunda = (iso) => { const t = new Date(iso + "T12:00:00"); const w = (t.getDay() + 6) % 7; t.setDate(t.getDate() - w); return isoLocal(t); };
+const ddmm = (iso) => iso.slice(8, 10) + "/" + iso.slice(5, 7);
+function mapaCalor(alvo, lista, colunas, chaveCol, rotCol, fds, nInsp){
+  if (!colunas.length) { $(alvo).innerHTML = `<div class="semdados">Nenhuma inspeção neste horizonte.</div>`; return; }
+  const temas = new Map();
+  for (const x of lista) { const k = chaveCol(x); if (!colunas.includes(k)) continue; const t = TEMA(x); if (!temas.has(t)) temas.set(t, new Map()); const m = temas.get(t); m.set(k, (m.get(k) || 0) + 1); }
+  if (!temas.size) { $(alvo).innerHTML = `<div class="semdados">Houve ${colunas.reduce((a, c) => a + (nInsp?.get(c) || 0), 0)} inspeção(ões) neste horizonte, sem OBS.</div>`; return; }
+  const linhas = [...temas].map(([t, m]) => [t, m, [...m.values()].reduce((a, v) => a + v, 0)]).sort((a, b) => b[2] - a[2]);
+  const max = Math.max(...linhas.flatMap(([, m]) => [...m.values()]));
+  const totCol = colunas.map((c) => linhas.reduce((a, [, m]) => a + (m.get(c) || 0), 0));
+  const cel = (n, tit, extra = "") => `<td class="${extra}" style="${corCalor(n, max)}" title="${esc(tit)}">${n || ""}</td>`;
+  $(alvo).innerHTML = `<table><thead><tr><th class="r"></th>${colunas.map((c) => `<th>${rotCol(c)}</th>`).join("")}<th>Total</th></tr></thead><tbody>
+    ${linhas.map(([t, m, tot]) => `<tr><th class="r" title="${esc(t)}">${esc(t)}</th>${colunas.map((c) => cel(m.get(c) || 0, `${t} · ${rotCol(c).replace(/<[^>]+>/g, " ")}: ${m.get(c) || 0} OBS`, fds && fds(c) && !(m.get(c)) ? "fds" : "")).join("")}<td class="t">${tot}</td></tr>`).join("")}
+    <tr class="tot"><th class="r">Total de OBS</th>${totCol.map((n) => `<td style="background:none">${n || "0"}</td>`).join("")}<td class="t">${totCol.reduce((a, b) => a + b, 0)}</td></tr>
+    ${nInsp ? `<tr><th class="r" style="color:var(--mut)">Inspeções</th>${colunas.map((c) => `<td style="background:none;color:var(--mut)">${nInsp.get(c) || 0}</td>`).join("")}<td class="t" style="color:var(--mut)">${colunas.reduce((a, c) => a + (nInsp.get(c) || 0), 0)}</td></tr>` : ""}
+    </tbody></table>`;
+}
+const PERG_ALIAS = {
+  "as máquinas e os veículos terceirizados estão cadastrados e autorizados?":
+  "os terceiros (fretistas e prestadores de serviço) receberam a integração de segurança e cumprem as regras da obra na frente de trabalho (rotas e velocidade de circulação, sinalização, epi e orientações do encarregado)?",
+  "o alarme sonoro de ré está funcionando em todas as máquinas e veículos (caminhões basculantes, rolos, pás carregadeiras etc.)?":
+  "o alarme sonoro de ré, acionado automaticamente ao engatar a ré, está funcionando em todas as máquinas e veículos (caminhões basculantes, rolos, pás carregadeiras etc.)?",
+  "os trabalhadores estão capacitados, autorizados e recebem supervisão adequada para as atividades que executam? ex.: operadores, motoristas, trabalhadores em altura, operadores de motosserra etc.":
+  "os trabalhadores estão capacitados, autorizados e recebem supervisão adequada para as atividades que executam? ex.: operadores de máquinas e equipamentos, motoristas, trabalhadores em altura, eletricistas e sinaleiros.",
+  "as instalações, cabos e extensões estão em condições seguras e protegidos por dispositivo dr?":
+  "as instalações elétricas provisórias, incluindo geradores, cabos e extensões, estão em condições seguras e possuem dispositivos de proteção adequados, incluindo dr quando aplicável?",
+  "a manobra de ré e a descarga de caminhões (inclusive junto à vibroacabadora) são orientadas por sinaleiro, sem pessoas na zona de manobra?":
+  "as manobras de ré e as operações de carga e descarga de veículos e equipamentos são orientadas por sinaleiro, quando necessário, e realizadas sem pessoas na zona de manobra?",
+  "os caminhões próprios estão cadastrados e liberados pela segurança do trabalho, com licenciamento (crlv) vigente?":
+  "os veículos, máquinas e equipamentos, próprios e de terceiros, estão cadastrados e liberados pela segurança do trabalho, com documentação vigente (ex.: crlv), e as restrições apontadas na liberação foram corrigidas no prazo?",
+  "a apr está disponível e válida na frente, contempla os riscos da atividade, é de conhecimento dos trabalhadores e está assinada?":
+  "a apr foi realizada antes do início da atividade, contempla os riscos envolvidos na execução dos trabalhos no dia, foi apresentada aos trabalhadores e está devidamente assinada?"
+};
+const normPerg = (t) => { const k = t.trim().toLowerCase().replace(/\s+/g, " "); return PERG_ALIAS[k] || k; };
+const chaveRec = (x) => x.pergunta ? (x.importada ? "A|" : "N|") + normPerg(x.pergunta) : "T|" + TEMA(x);
+const RE_REINC = /reincid|recorrent|inspe[cç](?:ão|ões|ao|oes) anterior|apontad[oa]s? (?:na|nas|em) (?:auditoria|inspe)|permanec\w* sem (?:altera|atend)/i;
+function analises(){
+  const hist = (DADOS.hist || []).filter((x) => visivelSim(x) && filtroComum(x, x.tipo_inspecao));
+  const insp = (DADOS.lvAll || []).filter((x) => x.data && visivelSim(x) && filtroComum(x, x.tipo));
+  const porDia = new Map(), porSem = new Map();
+  for (const x of insp) { porDia.set(x.data, (porDia.get(x.data) || 0) + 1); const w = segunda(x.data); porSem.set(w, (porSem.get(w) || 0) + 1); }
+  const hoje = hojeISO();
+  // mapa 1: 14 dias fixos até hoje
+  const dias = Array.from({ length: 14 }, (_, i) => addDias(hoje, i - 13)).filter((d) => porDia.has(d));   // só dias com inspeção
+  const SEM = ["D","S","T","Q","Q","S","S"];
+  mapaCalor("#hm14", hist, dias, (x) => x.data, (d) => `${SEM[new Date(d + "T12:00:00").getDay()]}<br>${d.slice(8, 10)}`, null, porDia);
+  $("#hm14sub").textContent = `Horizonte fixo: ${dataBR(addDias(hoje, -13))} a ${dataBR(hoje)}, independente do filtro de datas · só os dias com inspeção`;
+  // mapa 2: todas as semanas
+  const semanas = [...porSem.keys()].sort();   // só semanas com inspeção
+  mapaCalor("#hmTudo", hist, semanas, (x) => x.data && segunda(x.data), (w) => ddmm(w), null, porSem);
+  for (const id of ["#hm14", "#hmTudo"]) $(id).scrollLeft = $(id).scrollWidth;   // mostra primeiro o mais recente
+  recorrencia(hist, semanas);
+}
+function recorrencia(hist, semanas){
+  const ord = [...hist].filter((x) => x.data).sort((a, b) => a.data.localeCompare(b.data));
+  const grupos = new Map(); let reinc = 0, reincLocal = 0;
+  for (const x of ord) {
+    const k = chaveRec(x);
+    if (!grupos.has(k)) grupos.set(k, []);
+    const ant = grupos.get(k);
+    if (ant.some((a) => a.lv_id !== x.lv_id && a.data < x.data)) reinc++;
+    if (ant.some((a) => a.lv_id !== x.lv_id && a.data < x.data && (a.local || "").trim().toLowerCase() === (x.local || "").trim().toLowerCase())) reincLocal++;
+    ant.push(x);
+  }
+  const citadas = ord.filter((x) => RE_REINC.test(x.descricao || "")).length;
+  const itens = [...grupos].map(([k, l]) => {
+    const insp = new Set(l.map((x) => x.lv_id)), sem = new Map();
+    l.forEach((x) => { const w = segunda(x.data); sem.set(w, (sem.get(w) || 0) + 1); });
+    return { k, l, insp: insp.size, sem, locais: new Set(l.map((x) => (x.local || "").trim())).size, ab: l.filter(aberto).length,
+             prim: l[0].data, ult: l[l.length - 1].data, tema: TEMA(l[0]), txt: l[0].pergunta || ("Registro avulso · " + TEMA(l[0])), antiga: !!l[0].importada };
+  }).filter((r) => r.insp >= 2).sort((a, b) => b.ult.localeCompare(a.ult) || b.insp - a.insp);   // mais recentes primeiro
+  const pct = (n) => ord.length ? Math.round((n / ord.length) * 100) + "%" : "—";
+  const recentes = itens.filter((r) => r.ult >= addDias(hojeISO(), -13)).length;
+  $("#recKp").innerHTML = [
+    [pct(reinc), `das OBS repetem uma pergunta já apontada em inspeção anterior (${fmt(reinc)} de ${fmt(ord.length)})`],
+    [pct(reincLocal), `repetem a pergunta no mesmo local (${fmt(reincLocal)})`],
+    [fmt(itens.length), "perguntas recorrentes (OBS em 2 ou mais inspeções)"],
+    [fmt(recentes), "recorrentes que voltaram a aparecer nas últimas 2 semanas"],
+    [fmt(citadas), "OBS em que o inspetor escreveu que é reincidente ou que já tinha sido apontado"]
+  ].map(([v, t]) => `<div><b>${v}</b><span>${t}</span></div>`).join("");
+  const maxSem = Math.max(1, ...itens.flatMap((r) => [...r.sem.values()]));
+  const fita = (r) => `<div class="fita" title="uma marca por semana com inspeção, de ${semanas.length ? ddmm(semanas[0]) : ""} até hoje">${semanas.map((w) => { const n = r.sem.get(w) || 0; return `<i style="${n ? `background:${RAMPA[Math.min(6, 2 + Math.round((n / maxSem) * 4))]}` : ""}" title="semana de ${ddmm(w)}: ${n}"></i>`; }).join("")}</div>`;
+  const top = itens;
+  $("#recInfo").textContent = itens.length ? `${itens.length} perguntas recorrentes, das mais recentes para as mais antigas · role a lista para ver todas` : "";
+  $("#recTab").innerHTML = top.length ? `<table><thead><tr><th>Pergunta / tema</th><th class="n">Inspeções</th><th class="n">Última</th></tr></thead><tbody>
+    ${top.map((r) => `<tr><td>${esc(r.txt)} ${r.ult >= addDias(hojeISO(), -13) ? `<span class="selo">voltou nas últimas 2 semanas</span>` : ""}<div class="tema">${esc(r.tema)}${r.antiga ? " · versão antiga" : ""} · desde ${dataBR(r.prim)} · ${r.locais} ${r.locais === 1 ? "local" : "locais"}${r.ab ? ` · <b style="color:var(--nc)">${r.ab} em aberto</b>` : ""}</div>${fita(r)}</td>
+      <td class="n">${r.insp}</td><td class="n">${ddmm(r.ult)}</td></tr>`).join("")}
+    </tbody></table>`
+    : `<div class="semdados">Nenhuma pergunta com OBS em mais de uma inspeção.</div>`;
+}
+function cabecalho(x){
+  return `${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0,5) : ""} · ${esc(x.projeto)} · ${esc(x.executora)} · ${esc(x.atividade)} · ${esc(x.local)}${x.km ? " · km " + esc(x.km) : ""} · Inspetor: ${esc(x.inspetor)}${x.encarregado ? " · Encarregado: " + esc(x.encarregado) : ""}`;
+}
+function cartaoInsp(x){
+  const admin = papel() === "admin", meu = x.usuario_id === PERFIL.id && papel() === "inspetor";
+  const desv = DADOS.nc.filter((n) => n.lv_id === x.id), ab = desv.filter(aberto).length;
+  return `<div class="item lv${INSP_SEL === x.id ? " sel" : ""}">
+    <div class="l1">${LOTE ? `<input type="checkbox" class="selq" data-sel="${esc(x.id)}"${LOTE.has(x.id) ? " checked" : ""} aria-label="Selecionar">` : ""}<span class="cod">${esc(x.codigo)}</span>${x.tipo === "IA"
+      ? `<span class="tag">Registro avulso</span><span class="tag NC">${x.qtd_nc} OBS</span>${x.qtd_ci ? `<span class="tag RA">${x.qtd_ci} registro${x.qtd_ci === 1 ? "" : "s"} de ação</span>` : ""}`
+      : `<span class="tag">${x.importada ? "LV · versão antiga" : "LV"}</span><span class="tag">${x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%"}</span><span class="tag NC">NC ${x.qtd_nc}</span><span class="tag CI">CI ${x.qtd_ci}</span><span class="tag">C ${x.qtd_c} · NA ${x.qtd_na}</span>`}</div>
+    <div class="meta">${cabecalho(x)}${x.base_lv_id ? ` · <b>🔁 Reinspeção${(() => { const b = DADOS.lv.find((l) => l.id === x.base_lv_id); return b ? " da " + esc(b.codigo.split("_")[0]) : ""; })()}</b>` : ""}</div>
+    ${x.obs ? `<div class="txt"><b>Observações</b>${esc(x.obs)}</div>` : ""}
+    <div class="acts">
+      ${desv.length ? `<button class="btn sec sm" type="button" data-verdesv="${esc(x.id)}">Ver OBS (${ab} em aberto)</button>` : ""}
+      ${x.pdf_path ? `<button class="btn sec sm" type="button" data-pdf="${esc(x.pdf_path)}">PDF</button>` : ""}
+      ${(x.tipo === "LV" || x.tipo === "IA") && !x.importada ? `<button class="btn sec sm" type="button" data-word="${esc(x.id)}">Word</button>` : ""}
+      ${x.lat != null ? `<a class="btn sec sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${x.lat},${x.lon}">Mapa</a>` : ""}
+      ${x.tipo === "LV" && !x.importada && (admin || papel() === "inspetor") && !simulando() ? `<a class="btn sec sm" href="lv.html?reinspecao=${encodeURIComponent(x.id)}" title="Nova LVI no mesmo local, com as respostas desta como rascunho e as OBS em aberto para verificar">🔁 Reinspecionar</a>` : ""}
+      ${(admin || meu) && !x.importada ? `<a class="btn sec sm" href="${x.tipo === "IA" ? "avulso.html" : "lv.html"}?editar=${encodeURIComponent(x.id)}">Editar</a>` : ""}
+      ${x.tipo === "LV" ? ((admin || meu) && !x.importada ? `<button class="btn sec sm" type="button" style="color:var(--nc)" data-apagarlv="${esc(x.id)}">Apagar</button>` : "")
+        : (admin ? `<button class="btn sec sm" type="button" style="color:var(--nc)" data-apagar="${esc(x.id)}">Apagar</button>` : "")}
+    </div>
+  </div>`;
+}
+function cartaoNC(x){
+  const admin = papel() === "admin";
+  const prazo = x.tipo === "NC" && x.prazo_limite ? `<span class="tag${vencida(x) ? " venc" : ""}">${vencida(x) ? "Vencido · " : "Prazo "}${dataBR(x.prazo_limite)}</span>` : "";
+  const nf = (x.fotos?.length || 0) + (x.fotos_correcao?.length || 0);
+  const verif = (TRAT?.get?.(x.id) || []).filter((t) => t.tipo === "verificacao").slice(-1)[0];
+  return `<div class="item${x.tipo === "CI" ? " ci" : x.tipo === "RA" ? " ra" : ""}">
+    <div class="l1"><span class="cod">${esc(x.codigo)}</span><span class="tag ${x.tipo}">${x.tipo === "RA" ? "Registro de ação" : x.tipo}</span>${x.reincidente_de ? `<span class="tag venc">Reincidente</span>` : ""}${verif ? `<span class="tag ver">🔎 Verificada em campo ${dataBR(String(verif.criado_em).slice(0, 10))}: ${esc({ regularizada: "regularizada", persiste: "persiste", parcial: "parcial" }[verif.situacao] || "")}</span>` : ""}${x.gravidade ? `<span class="tag ${esc(x.gravidade)}">${esc(x.gravidade)}</span>` : ""}${prazo}<span class="tag ${esc(x.status)}">${esc(x.status)}</span></div>
+    <div class="meta">${PERTO && x._dist != null ? `<b>📍 a ${Math.round(x._dist)} m</b> · ` : ""}${cabecalho(x)}</div>
+    <div class="perg">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo)}` : `${esc(x.item)} · ${esc(x.grupo)} — ${esc(x.pergunta)}`}</div>
+    <div class="txt"><b>Descrição</b>${esc(x.descricao)}</div>
+    ${x.tipo === "NC" ? `<div class="txt"><b>${x.tipo_inspecao === "IA" ? "Recomendação de correção" : "Sugestão de correção"}</b>${esc(x.sugestao)}</div>` : `<div class="txt"><b>Ações corretivas</b>${esc(x.acoes)}</div>`}
+    ${ultimaTratativa(x)}
+    <div class="fotos" id="fotos${x.id}"></div>
+    <div class="acts">
+      ${botaoTratativa(x)}
+      ${nf ? `<button class="btn sec sm" type="button" data-fotos="${x.id}">Ver fotos (${nf})</button>` : ""}
+      ${x.pdf_path ? `<button class="btn sec sm" type="button" data-pdf="${esc(x.pdf_path)}">PDF da inspeção</button>` : ""}
+      ${admin && x.tipo === "NC" ? `<label class="hint">Situação: <select data-status="${x.id}">${["Aberta","Em atendimento",PEDIDO,PRORROG,"Encerrada","Versão antiga"].map((s) => `<option${s === x.status ? " selected" : ""}>${s}</option>`).join("")}</select></label>` : ""}
+    </div>
+  </div>`;
+}
+
+function ultimaTratativa(x){
+  const h = TRAT.get(x.id); if (!h?.length) return "";
+  const t = h[h.length - 1];
+  return `<div class="ult"><b>${ROT_TRAT[t.tipo]}</b>${esc(t.usuario_nome || "")} · ${dataHoraBR(t.criado_em)}${t.anexos?.length ? ` · 📎 ${t.anexos.length}` : ""}<br>${esc(t.texto.length > 220 ? t.texto.slice(0, 220) + "…" : t.texto)}</div>`;
+}
+function botaoTratativa(x){
+  const n = TRAT.get(x.id)?.length || 0;
+  if (podeResponder(x)) return `<button class="btn sm" type="button" data-trat="${x.id}">Responder${n ? ` · histórico (${n})` : ""}</button>`;
+  if (pendente(x) && avaliador()) return `<button class="btn sm" type="button" data-trat="${x.id}" style="background:#14539a">Avaliar ${x.status === PRORROG ? "pedido de prorrogação" : "pedido de encerramento"}</button>`;
+  if (avaliador() && x.tipo === "NC" && aberto(x)) return `<button class="btn sec sm" type="button" data-trat="${x.id}">Encerrar ou enviar mensagem${n ? ` · histórico (${n})` : ""}</button>`;
+  return n ? `<button class="btn sec sm" type="button" data-trat="${x.id}">Histórico da tratativa (${n})</button>` : "";
+}
+
+/* ---------- tratativa: respostas da executora e avaliação dos pedidos ---------- */
+let NC_ABERTA = null, ARQS = [];
+function linhaHist(t){
+  const pz = ["solicitacao","informacao","prorrogacao","outro"].includes(t.tipo) && t.prazo_ref
+    ? `<div class="pz ${t.dentro_prazo ? "ok" : "no"}">Enviado ${t.dentro_prazo ? "dentro" : "fora"} do prazo (prazo ${dataBR(t.prazo_ref)})</div>` : "";
+  const nd = t.nova_data ? `<div class="pz">${t.tipo === "prorrogacao" ? "Novo prazo proposto" : "Novo prazo concedido"}: <b>${dataBR(t.nova_data)}</b></div>` : "";
+  return `<div class="ev ${t.tipo}${DA_EXECUTORA.has(t.tipo) ? "" : " sup"}"><div class="q"><b>${ROT_TRAT[t.tipo] || t.tipo}${t.tipo === "verificacao" ? ` · ${esc({ regularizada: "✅ Regularizada", persiste: "⚠️ Persiste", parcial: "🔶 Parcial" }[t.situacao] || "")}${t.lv_ref ? (() => { const l = DADOS.lv.find((x) => x.id === t.lv_ref); return l ? " · " + esc(l.codigo.split("_")[0]) : ""; })() : ""}` : ""}</b> · ${esc(t.usuario_nome || "")}${t.papel ? " (" + esc(t.papel) + ")" : ""} · ${dataHoraBR(t.criado_em)}</div><div class="t">${esc(t.texto)}</div>${nd}${pz}${t.anexos?.length ? `<div class="anx" data-anx="${t.id}">carregando anexos…</div>` : ""}</div>`;
+}
+async function abrirTratativa(id){
+  const x = DADOS.nc.find((r) => r.id === id); if (!x) return; NC_ABERTA = x; ARQS = [];
+  $("#mCod").textContent = x.codigo;
+  $("#mMeta").innerHTML = `${cabecalho(x)} · <span class="tag ${esc(x.status)}">${esc(x.status)}</span>`;
+  const sp = situacaoPrazo(x.prazo_limite);
+  $("#mDesc").innerHTML = `<div class="perg">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo)}` : `${esc(x.item)} · ${esc(x.grupo)} — ${esc(x.pergunta)}`}</div><b>Descrição</b>${esc(x.descricao)}${x.sugestao ? `<div class="txt"><b>Sugestão de correção</b>${esc(x.sugestao)}</div>` : ""}
+    ${aberto(x) ? `<div class="prazo ${sp.cls}">⏱ ${sp.txt}<br><small>Comparação com hoje, ${dataBR(hojeISO())}.</small></div>` : ""}`;
+  const h = TRAT.get(x.id) || [];
+  $("#mHist").innerHTML = h.length ? h.map(linhaHist).join("") : `<div class="hint">Ainda não há respostas nesta observação.</div>`;
+  let form = "";
+  if (podeResponder(x)) {
+    const bloqueia = pendente(x);
+    form = `<label class="f">Motivo do envio<select id="tMotivo">${MOTIVOS.map(([v, t]) => `<option value="${v}"${bloqueia && (v === "solicitacao" || v === "prorrogacao") ? " disabled" : ""}>${t}</option>`).join("")}</select></label>
+      ${bloqueia ? `<p class="hint">Já existe um pedido de ${x.status === PRORROG ? "prorrogação" : "encerramento"} aguardando avaliação. Enquanto isso, você pode enviar informações.</p>` : ""}
+      <label class="f" id="tDataBox" hidden style="margin-top:8px">Novo prazo proposto<input type="date" id="tData" min="${addDias(hojeISO(), 1)}"></label>
+      <label class="f" style="margin-top:8px"><span id="tRot">O que foi corrigido</span> (obrigatório)<textarea id="tTexto"></textarea></label>
+      ${blocoFotosHTML()}
+      <div class="btns"><button class="btn" type="button" id="tEnviar">Enviar</button></div><p class="hint" id="tMsg"></p>`;
+  } else if (pendente(x) && avaliador()) {
+    const ped = [...h].reverse().find((t) => t.tipo === "solicitacao" || t.tipo === "prorrogacao");
+    form = x.status === PRORROG
+      ? `<label class="f">Novo prazo (proposto pela executora: ${ped?.nova_data ? dataBR(ped.nova_data) : "—"})<input type="date" id="tData" value="${esc(ped?.nova_data || "")}" min="${addDias(hojeISO(), 1)}"></label>
+         <label class="f" style="margin-top:8px">Resposta ao pedido (obrigatória)<textarea id="tTexto" placeholder="Ex.: prazo concedido até… / Não há justificativa para…"></textarea></label>
+         <div class="btns"><button class="btn ok" type="button" id="tAceitar">Aceitar prorrogação</button><button class="btn no" type="button" id="tRejeitar">Rejeitar (mantém o prazo)</button></div><p class="hint" id="tMsg"></p>`
+      : `<label class="f">Resposta ao pedido (obrigatória)<textarea id="tTexto" placeholder="Ex.: verificado em campo, correção adequada. / Faltou evidência de…"></textarea></label>
+         <div class="btns"><button class="btn ok" type="button" id="tAceitar">Aceitar e encerrar</button><button class="btn no" type="button" id="tRejeitar">Rejeitar (volta para Aberta)</button></div><p class="hint" id="tMsg"></p>`;
+  } else if (avaliador() && x.tipo === "NC" && aberto(x)) {
+    form = `<label class="f">O que deseja fazer<select id="sAcao"><option value="encerramento_direto">Encerrar a OBS (verificado pela supervisão)</option><option value="mensagem">Enviar mensagem à executora</option></select></label>
+      <label class="f" style="margin-top:8px"><span id="sRot">O que foi verificado</span> (obrigatório)<textarea id="tTexto"></textarea></label>
+      ${blocoFotosHTML()}
+      <div class="btns"><button class="btn ok" type="button" id="sEnviar">Encerrar OBS</button></div><p class="hint" id="tMsg"></p>`;
+  } else if (pendente(x)) form = `<p class="hint">Pedido enviado. Aguardando a avaliação do inspetor ou do administrador.</p>`;
+  else if (papel() === "executora" && x.status === "Encerrada") form = `<p class="hint">Observação encerrada.</p>`;
+  else if (papel() === "executora") form = `<p class="hint">Esta observação não está aberta para respostas (situação: ${esc(x.status)}).</p>`;
+  $("#mForm").innerHTML = form; $("#mForm").hidden = !form;
+  if ($("#tMotivo")) { if (pendente(x)) $("#tMotivo").value = "informacao"; ajustarMotivo(); }
+  if ($("#sAcao")) ajustarAcao();
+  $("#modal").hidden = false; document.body.style.overflow = "hidden";
+  // anexos (links temporários)
+  for (const t of h.filter((t) => t.anexos?.length)) {
+    const box = document.querySelector(`[data-anx="${t.id}"]`);
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(t.anexos, 3600);
+    if (!box) continue;
+    if (error) { box.textContent = "Não foi possível carregar os anexos."; continue; }
+    box.innerHTML = data.map((d, i) => !d.signedUrl ? "" : /\.pdf$/i.test(t.anexos[i])
+      ? `<a class="btn sec sm" href="${esc(d.signedUrl)}" target="_blank" rel="noopener">📄 PDF ${i + 1}</a>`
+      : `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(d.signedUrl)}" alt="Evidência ${i + 1}"></a>`).join("");
+  }
+}
+const ROT_MOTIVO = { solicitacao: ["O que foi corrigido", "Descreva a correção feita, onde e quando.", "Enviar pedido de encerramento"],
+  informacao: ["Informação", "O que foi feito até agora, o que falta, previsão…", "Enviar informação"],
+  prorrogacao: ["Justificativa", "Por que precisa de mais prazo e o que será feito.", "Pedir prorrogação"],
+  outro: ["Mensagem", "Descreva o assunto.", "Enviar"] };
+const blocoFotosHTML = () => `<div class="btns" style="margin-top:8px"><button class="btn sec sm" type="button" id="tCam">📷 Tirar foto</button><button class="btn sec sm" type="button" id="tAnx">📎 Anexar arquivo</button></div>
+      <input type="file" id="tCamIn" accept="image/*" capture="environment" hidden><input type="file" id="tAnxIn" accept="image/*,application/pdf" multiple hidden>
+      <div class="tfotos" id="tFotos"></div><p class="hint" style="margin:4px 0 0">Fotos e PDFs, até 8 por envio.</p>`;
+function ajustarAcao(){
+  const enc = $("#sAcao").value === "encerramento_direto";
+  $("#sRot").textContent = enc ? "O que foi verificado" : "Mensagem";
+  $("#tTexto").placeholder = enc ? "Ex.: verificado em campo em 27/11, sinalização instalada conforme projeto." : "Ex.: favor enviar foto da correção até sexta.";
+  $("#sEnviar").textContent = enc ? "Encerrar OBS" : "Enviar mensagem"; $("#sEnviar").className = enc ? "btn ok" : "btn";
+}
+function ajustarMotivo(){
+  const m = $("#tMotivo").value, r = ROT_MOTIVO[m];
+  $("#tRot").textContent = r[0]; $("#tTexto").placeholder = r[1]; $("#tEnviar").textContent = r[2];
+  $("#tDataBox").hidden = m !== "prorrogacao";
+}
+function mostrarArqs(){
+  $("#tFotos").innerHTML = ARQS.map((a, i) => `<div>${a.url ? `<img src="${a.url}" alt="">` : `<span class="pdf">📄 PDF</span>`}<button type="button" data-tira="${i}" aria-label="Remover">✕</button></div>`).join("");
+}
+function addArqs(lista){
+  for (const f of lista) {
+    if (ARQS.length >= 8) { $("#tMsg").textContent = "No máximo 8 arquivos por envio."; break; }
+    if (!f.type.startsWith("image/") && f.type !== "application/pdf") continue;
+    if (!f.type.startsWith("image/") && f.size > 10e6) { $("#tMsg").textContent = "Cada PDF pode ter no máximo 10 MB."; continue; }
+    ARQS.push({ f, url: f.type.startsWith("image/") ? URL.createObjectURL(f) : "" });
+  }
+  mostrarArqs();
+}
+function fecharTratativa(){ $("#modal").hidden = true; document.body.style.overflow = ""; NC_ABERTA = null; }
+$("#mFechar").addEventListener("click", fecharTratativa);
+$("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") fecharTratativa(); });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden) fecharTratativa(); });
+
+// reduz fotos grandes (lado maior 1600 px, JPEG) antes de enviar
+async function prepararArquivo(f){
+  if (!f.type.startsWith("image/")) return { blob: f, ext: (f.name.split(".").pop() || "pdf").toLowerCase(), tipo: f.type || "application/pdf" };
+  try {
+    const bmp = await createImageBitmap(f);
+    const k = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const c = document.createElement("canvas"); c.width = Math.round(bmp.width * k); c.height = Math.round(bmp.height * k);
+    c.getContext("2d").drawImage(bmp, 0, 0, c.width, c.height);
+    const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.82));
+    return { blob, ext: "jpg", tipo: "image/jpeg" };
+  } catch { return { blob: f, ext: (f.name.split(".").pop() || "jpg").toLowerCase(), tipo: f.type }; }
+}
+const msgErro = (er) => String(er?.message || er).replace(/^[A-Z_]+:\s*/, "");
+async function subirArqs(x){
+  const paths = [];
+  for (let i = 0; i < ARQS.length; i++) {
+    $("#tMsg").textContent = `Enviando arquivo ${i + 1} de ${ARQS.length}…`;
+    const p = await prepararArquivo(ARQS[i].f);
+    const path = `${x.lv_id}/evidencias/${x.id}/${Date.now()}_${i + 1}.${p.ext}`;
+    const { error } = await sb.storage.from(BUCKET).upload(path, p.blob, { contentType: p.tipo, upsert: false });
+    if (error) throw error;
+    paths.push(path);
+  }
+  return paths;
+}
+async function enviarSupervisao(){
+  if (bloqueioSim()) return;
+  const x = NC_ABERTA, acao = $("#sAcao").value, texto = $("#tTexto").value.trim();
+  if (!texto) { $("#tMsg").textContent = acao === "mensagem" ? "Escreva a mensagem." : "Descreva o que foi verificado."; $("#tTexto").focus(); return; }
+  if (acao === "encerramento_direto" && !confirm("Encerrar esta OBS agora, pela supervisão?")) return;
+  const b = $("#sEnviar"); b.disabled = true;
+  try {
+    const paths = await subirArqs(x);
+    $("#tMsg").textContent = "Registrando…";
+    const { error } = await sb.rpc("acao_supervisao", { p_nc: x.id, p_tipo: acao, p_texto: texto, p_anexos: paths });
+    if (error) throw error;
+    fecharTratativa(); await carregar();
+  } catch (er) { $("#tMsg").textContent = "Não foi possível gravar: " + msgErro(er); b.disabled = false; }
+}
+async function enviarResposta(){
+  if (bloqueioSim()) return;
+  const x = NC_ABERTA, motivo = $("#tMotivo").value, texto = $("#tTexto").value.trim(), data = $("#tData")?.value || null;
+  if (!texto) { $("#tMsg").textContent = "Escreva a mensagem."; $("#tTexto").focus(); return; }
+  if (motivo === "prorrogacao" && !data) { $("#tMsg").textContent = "Informe o novo prazo proposto."; $("#tData").focus(); return; }
+  const b = $("#tEnviar"); b.disabled = true;
+  try {
+    const paths = await subirArqs(x);
+    $("#tMsg").textContent = "Registrando…";
+    const { error } = await sb.rpc("registrar_tratativa", { p_nc: x.id, p_tipo: motivo, p_texto: texto, p_anexos: paths, p_nova_data: motivo === "prorrogacao" ? data : null });
+    if (error) throw error;
+    fecharTratativa(); await carregar();
+    alert({ solicitacao: "Pedido de encerramento enviado. O inspetor ou o administrador vai avaliar.", prorrogacao: "Pedido de prorrogação enviado. O inspetor ou o administrador vai avaliar.",
+            informacao: "Informação registrada no histórico da OBS.", outro: "Mensagem registrada no histórico da OBS." }[motivo]);
+  } catch (er) { $("#tMsg").textContent = "Não foi possível enviar: " + msgErro(er); b.disabled = false; }
+}
+async function avaliarPedido(aceitar){
+  if (bloqueioSim()) return;
+  const x = NC_ABERTA, texto = $("#tTexto").value.trim(), prorrog = x.status === PRORROG, data = $("#tData")?.value || null;
+  if (!texto) { $("#tMsg").textContent = "Escreva a resposta ao pedido."; $("#tTexto").focus(); return; }
+  if (prorrog && aceitar && !data) { $("#tMsg").textContent = "Informe o novo prazo."; $("#tData").focus(); return; }
+  if (!confirm(prorrog ? (aceitar ? `Aceitar a prorrogação até ${dataBR(data)}?` : "Rejeitar a prorrogação? O prazo atual continua valendo.")
+                       : (aceitar ? "Aceitar o pedido e ENCERRAR esta observação?" : "Rejeitar o pedido? A observação volta para Aberta e a executora verá a sua resposta."))) return;
+  $("#tAceitar").disabled = $("#tRejeitar").disabled = true; $("#tMsg").textContent = "Gravando…";
+  const { error } = await sb.rpc("avaliar_pedido", { p_nc: x.id, p_aceitar: aceitar, p_texto: texto, p_nova_data: prorrog && aceitar ? data : null });
+  if (error) { $("#tMsg").textContent = "Não foi possível gravar: " + msgErro(error); $("#tAceitar").disabled = $("#tRejeitar").disabled = false; return; }
+  fecharTratativa(); await carregar();
+}
+$("#mForm").addEventListener("click", (e) => {
+  if (e.target.id === "tEnviar") enviarResposta();
+  else if (e.target.id === "sEnviar") enviarSupervisao();
+  else if (e.target.id === "tAceitar") avaliarPedido(true);
+  else if (e.target.id === "tRejeitar") avaliarPedido(false);
+  else if (e.target.id === "tCam") $("#tCamIn").click();
+  else if (e.target.id === "tAnx") $("#tAnxIn").click();
+  else if (e.target.closest("[data-tira]")) { const i = Number(e.target.closest("[data-tira]").dataset.tira); if (ARQS[i]?.url) URL.revokeObjectURL(ARQS[i].url); ARQS.splice(i, 1); mostrarArqs(); }
+});
+$("#mForm").addEventListener("change", (e) => {
+  if (e.target.id === "tMotivo") ajustarMotivo();
+  else if (e.target.id === "sAcao") ajustarAcao();
+  else if (e.target.id === "tCamIn" || e.target.id === "tAnxIn") { addArqs([...e.target.files]); e.target.value = ""; }
+});
+
+// apaga uma pasta do armazenamento, incluindo subpastas (ex.: evidências)
+async function removerPasta(prefixo){
+  const { data, error } = await sb.storage.from(BUCKET).list(prefixo, { limit: 1000 });
+  if (error) throw error;
+  const arquivos = [];
+  for (const a of data || []) {
+    if (a.id) arquivos.push(`${prefixo}/${a.name}`);
+    else await removerPasta(`${prefixo}/${a.name}`);
+  }
+  if (arquivos.length) { const r = await sb.storage.from(BUCKET).remove(arquivos); if (r.error) throw r.error; }
+}
+
+/* ---------- ações ---------- */
+/* ---------- Rev6: Word, baixar em lote, apagar LVI com justificativa, mapa, LVIs excluídas ---------- */
+const LIB_ZIP = "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js";
+const LEAFLET = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/";
+const nomeArq = (c) => String(c || "inspecao").replace(/[#\\/:*?"<>|]/g, "").trim();
+function baixarBlob(blob, nome){ const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 3000); }
+async function baixarFotoUrl(path){ const d = await sb.storage.from(BUCKET).download(path); if (d.error) throw d.error; return URL.createObjectURL(d.data); }
+async function wordDaLv(id){
+  const { data: lv, error } = await sb.from("lvs").select("*").eq("id", id).maybeSingle();
+  if (error) throw error; if (!lv) throw new Error("LVI não encontrada.");
+  return LVWord.gerar(await LVWord.dadosDoBanco(lv, baixarFotoUrl));
+}
+function atualizarLote(){
+  const n = LOTE?.size || 0;
+  $("#loteInfo").textContent = n ? `${n} inspeç${n === 1 ? "ão selecionada" : "ões selecionadas"}` : "Marque as inspeções que quer baixar";
+  $("#loteBaixar").disabled = !n;
+}
+$("#btnLote").addEventListener("click", () => { LOTE = new Set(); $("#loteBar").hidden = false; render(); atualizarLote(); });
+$("#loteSair").addEventListener("click", () => { LOTE = null; $("#loteBar").hidden = true; render(); });
+$("#loteTodas").addEventListener("click", () => { (VIS.lv || []).forEach((x) => LOTE.add(x.id)); render(); atualizarLote(); });
+$("#loteBaixar").addEventListener("click", async () => {
+  const b = $("#loteBaixar"); b.disabled = true;
+  const comWord = $("#loteWord").checked, sel = DADOS.lv.filter((x) => LOTE.has(x.id)), falhas = [];
+  try {
+    await LVWord.carregarScript(LIB_ZIP);
+    const z = new JSZip(); let i = 0;
+    for (const x of sel) {
+      b.textContent = `Preparando ${++i} de ${sel.length}…`;
+      if (x.pdf_path) { const d = await sb.storage.from(BUCKET).download(x.pdf_path); if (d.error) falhas.push(x.codigo + " (PDF)"); else z.file(nomeArq(x.codigo) + ".pdf", d.data); }
+      else falhas.push(x.codigo + " (sem PDF)");
+      if (comWord && (x.tipo === "LV" || x.tipo === "IA") && !x.importada) { try { z.file(nomeArq(x.codigo) + ".docx", await wordDaLv(x.id)); } catch { falhas.push(x.codigo + " (Word)"); } }
+    }
+    if (falhas.length) z.file("LEIA-ME.txt", "Não foi possível incluir:\r\n" + falhas.join("\r\n"));
+    b.textContent = "Compactando…";
+    baixarBlob(await z.generateAsync({ type: "blob" }), `Inspecoes_SST_${new Date().toISOString().slice(0, 10)}.zip`);
+    if (falhas.length) alert("O arquivo foi baixado, mas alguns itens não entraram (veja o LEIA-ME.txt dentro do .zip):\n" + falhas.join("\n"));
+  } catch (er) { alert("Não foi possível montar o arquivo: " + (er.message || er)); }
+  finally { b.textContent = "Baixar .zip"; atualizarLote(); }
+});
+let AP_ID = null;
+document.addEventListener("click", async (e) => {
+  const sel = e.target.closest("[data-sel]");
+  if (sel && LOTE) { sel.checked ? LOTE.add(sel.dataset.sel) : LOTE.delete(sel.dataset.sel); atualizarLote(); return; }
+  const w = e.target.closest("[data-word]");
+  if (w) {
+    const lv = DADOS.lv.find((r) => r.id === w.dataset.word); w.disabled = true; const t = w.textContent; w.textContent = "Gerando…";
+    try { baixarBlob(await wordDaLv(lv.id), nomeArq(lv.codigo) + ".docx"); } catch (er) { alert("Não foi possível gerar o Word: " + (er.message || er)); }
+    finally { w.disabled = false; w.textContent = t; }
+    return;
+  }
+  const a = e.target.closest("[data-apagarlv]");
+  if (a) {
+    if (bloqueioSim()) return;
+    const lv = DADOS.lv.find((r) => r.id === a.dataset.apagarlv); if (!lv) return;
+    AP_ID = lv.id; $("#apCod").textContent = lv.codigo; $("#apJust").value = ""; $("#apMsg").textContent = ""; $("#apOk").disabled = false;
+    $("#dlgApagar").showModal(); setTimeout(() => $("#apJust").focus(), 50);
+  }
+});
+$("#apCancelar").addEventListener("click", () => $("#dlgApagar").close());
+$("#fApagar").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const j = $("#apJust").value.trim();
+  if (j.length < 10) { $("#apMsg").textContent = "Escreva a justificativa (mínimo de 10 caracteres)."; return; }
+  $("#apOk").disabled = true; $("#apMsg").textContent = "Apagando…";
+  const { data, error } = await sb.rpc("excluir_lv", { p_id: AP_ID, p_justificativa: j });
+  if (error) { $("#apMsg").textContent = "Não foi possível apagar: " + error.message; $("#apOk").disabled = false; return; }
+  if (MODO_TESTE && papel() === "admin") { try { await removerPasta(AP_ID); } catch {} }
+  $("#dlgApagar").close();
+  alert(`LVI ${data.codigo} apagada.` + (MODO_TESTE ? "" : data.numero_reservado ? "\nO número dela não será reaproveitado (não era a última)." : "\nComo era a última LVI, o número volta a ficar livre."));
+  carregar();
+});
+async function carregarExcluidas(){
+  const box = $("#exclLista"); box.innerHTML = `<p class="hint">Carregando…</p>`;
+  const { data, error } = await sb.from("lvs_excluidas").select("id,codigo,data,inspetor,pdf_path,justificativa,reserva_numero,excluida_por_nome,excluida_em,observacoes").order("excluida_em", { ascending: false });
+  if (error) { box.innerHTML = `<p class="hint">Não foi possível carregar: ${esc(error.message)}</p>`; return; }
+  box.innerHTML = data.length ? data.map((x) => `<div class="excl"><span class="cod">${esc(x.codigo)}</span>
+    <div class="hint">${dataBR(x.data)} · Inspetor: ${esc(x.inspetor || "—")} · ${(x.observacoes || []).length} OBS guardada${(x.observacoes || []).length === 1 ? "" : "s"}</div>
+    <div class="j"><b>Justificativa:</b> ${esc(x.justificativa)}</div>
+    <div class="hint">Apagada por ${esc(x.excluida_por_nome || "—")} em ${new Date(x.excluida_em).toLocaleString("pt-BR")} · ${x.reserva_numero ? "número reservado (não será reaproveitado)" : "número liberado (era a última)"}</div>
+    ${x.pdf_path ? `<div class="row"><button class="btn sec sm" type="button" data-pdf="${esc(x.pdf_path)}">Abrir o PDF</button></div>` : ""}</div>`).join("")
+    : `<p class="hint">Nenhuma LVI excluída até agora.</p>`;
+}
+let MAPA = null, CAMADA = null, LEAFLET_OK = null;
+function carregarLeaflet(){
+  if (!LEAFLET_OK) LEAFLET_OK = new Promise((ok, falha) => {
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAFLET + "leaflet.css"; document.head.appendChild(css);
+    const js = document.createElement("script"); js.src = LEAFLET + "leaflet.js"; js.onload = ok; js.onerror = () => { LEAFLET_OK = null; falha(); }; document.head.appendChild(js);
+  });
+  return LEAFLET_OK;
+}
+async function mapaInspecoes(lv){
+  const pts = lv.filter((x) => x.lat != null && x.lon != null);
+  $("#mapaSub").textContent = `${pts.length} de ${lv.length} inspeç${lv.length === 1 ? "ão" : "ões"} do período e dos filtros com coordenada registrada. Toque num ponto para ver os dados.`;
+  try { await carregarLeaflet(); } catch { $("#mapaInsp").innerHTML = `<div class="semdados" style="padding:20px">Mapa indisponível sem internet.</div>`; return; }
+  if (!MAPA) {
+    MAPA = L.map("mapaInsp", { scrollWheelZoom: false });
+    L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" }).addTo(MAPA);
+    CAMADA = L.layerGroup().addTo(MAPA);
+  }
+  CAMADA.clearLayers();
+  const cor = (x) => x.tipo === "IA" ? "#3b5bdb" : x.importada ? "#8c8c91" : x.conformidade >= 90 ? "#1b7f3b" : x.conformidade >= 75 ? "#d99a00" : "#c62828";
+  const lim = [];
+  for (const x of pts) {
+    const ab = DADOS.nc.filter((n) => n.lv_id === x.id && aberto(n)).length;
+    const pct = x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%";
+    CAMADA.addLayer(L.circleMarker([x.lat, x.lon], { radius: 8, color: "#fff", weight: 2, fillColor: cor(x), fillOpacity: .92 })
+      .bindPopup(`<div class="mpop"><b>${esc(x.codigo)}</b><br>${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""} · ${esc(x.local || "")}${x.km ? " · km " + esc(x.km) : ""}<br>${esc(x.atividade || "")} · ${esc(x.inspetor || "")}<br>${x.tipo === "IA" ? `${x.qtd_nc} apontamento${x.qtd_nc === 1 ? "" : "s"}` : `Conformidade ${pct} · NC ${x.qtd_nc}`} · ${ab} OBS em aberto</div>`));
+    lim.push([x.lat, x.lon]);
+  }
+  if (lim.length) MAPA.fitBounds(lim, { padding: [30, 30], maxZoom: 15 }); else MAPA.setView([-23.55, -46.63], 9);
+  setTimeout(() => MAPA.invalidateSize(), 60);
+}
+async function urlAssinada(path){ const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(path, 3600); if (error) throw error; return data.signedUrl; }
+document.addEventListener("click", async (e) => {
+  const tr = e.target.closest("[data-trat]");
+  if (tr) { abrirTratativa(Number(tr.dataset.trat)); return; }
+  if (e.target.id === "verPedidos") { INSP_SEL = null; $("#fStatus").value = "__pedidos"; irPara("obs"); return; }
+  const vd = e.target.closest("[data-verdesv]");
+  if (vd) { INSP_SEL = vd.dataset.verdesv; $("#fStatus").value = ""; irPara("obs"); return; }
+  const pdf = e.target.closest("[data-pdf]");
+  if (pdf) { const w = window.open("", "_blank"); try { const u = await urlAssinada(pdf.dataset.pdf); if (w) w.location = u; else location.href = u; } catch (er) { if (w) w.close(); alert("Não foi possível abrir o PDF: " + er.message); } return; }
+  const ap = e.target.closest("[data-apagar]");
+  if (ap) {
+    if (bloqueioSim()) return;
+    const lv = DADOS.lv.find((r) => r.id === ap.dataset.apagar);
+    if (!confirm(`Apagar definitivamente a inspeção ${lv.codigo}, com as OBS, as fotos e o PDF?\n\nNão dá para desfazer.`)) return;
+    ap.disabled = true; ap.textContent = "Apagando…";
+    try {
+      await removerPasta(lv.id);   // fotos, PDF e evidências da executora
+      if (lv.pdf_path && !lv.pdf_path.startsWith(lv.id + "/")) await sb.storage.from(BUCKET).remove([lv.pdf_path]);   // PDF de LV importada
+      const { error } = await sb.from("lvs").delete().eq("id", lv.id);
+      if (error) throw error;
+      await carregar();
+    } catch (er) { alert("Não foi possível apagar: " + er.message); ap.disabled = false; ap.textContent = "Apagar"; }
+    return;
+  }
+  const bf = e.target.closest("[data-fotos]");
+  if (bf) {
+    const x = DADOS.nc.find((r) => String(r.id) === bf.dataset.fotos); const box = $("#fotos" + x.id);
+    bf.disabled = true; bf.textContent = "Carregando…";
+    const paths = [...(x.fotos || []), ...(x.fotos_correcao || [])];
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
+    if (error) { alert("Erro ao carregar fotos: " + error.message); bf.disabled = false; bf.textContent = "Ver fotos"; return; }
+    box.innerHTML = data.filter((d) => d.signedUrl).map((d, i) => `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener" title="${i < (x.fotos?.length || 0) ? "Foto da OBS" : "Foto da correção"}"><img src="${esc(d.signedUrl)}" alt=""></a>`).join("");
+    bf.remove();
+  }
+});
+$("#listaDesv").addEventListener("change", async (e) => {
+  const s = e.target.closest("[data-status]"); if (!s) return;
+  const id = Number(s.dataset.status); const x = DADOS.nc.find((r) => r.id === id); const antes = x.status;
+  if (bloqueioSim()) { s.value = antes; return; }
+  s.disabled = true;
+  const { error } = await sb.from("nao_conformidades").update({ status: s.value, atualizada_em: new Date().toISOString() }).eq("id", id);
+  s.disabled = false;
+  if (error) { alert("Não foi possível alterar: " + error.message); s.value = antes; return; }
+  x.status = s.value; render();
+});
+
+/* ---------- apagar testes (admin, modo teste) ---------- */
+$("#btnApagarTestes").addEventListener("click", async () => {
+  const { data: lvs, error } = await sb.from("lvs").select("id,codigo").eq("teste", true);
+  if (error) { alert("Erro: " + error.message); return; }
+  if (!lvs.length) { alert("Não há inspeções de teste no banco."); return; }
+  if (!confirm(`Apagar DEFINITIVAMENTE as ${lvs.length} inspeções de teste (de todos os usuários e de qualquer data), com OBS, fotos e PDFs?\n\nAs inspeções reais não são afetadas.`)) return;
+  const b = $("#btnApagarTestes"); b.disabled = true;
+  try {
+    let i = 0;
+    for (const lv of lvs) {
+      b.textContent = `Apagando ${++i}/${lvs.length}…`;
+      await removerPasta(lv.id);
+    }
+    const { error: e2 } = await sb.from("lvs").delete().eq("teste", true);
+    if (e2) throw e2;
+    alert(`Pronto: ${lvs.length} inspeç${lvs.length === 1 ? "ão" : "ões"} de teste apagada${lvs.length === 1 ? "" : "s"}, com OBS, fotos e PDFs. Para limpar também os rascunhos de teste do aparelho, desligue o modo teste no fim desta página.`);
+    await carregar();
+  } catch (er) { alert("Não foi possível apagar tudo: " + er.message + "\nTente de novo."); }
+  finally { b.disabled = false; b.textContent = "Apagar todos os testes"; }
+});
+
+/* ---------- menu Administração ---------- */
+function abrirAdm(foco){
+  if (PERFIL?.papel !== "admin") return;
+  const emps = [...new Set(DADOS.lv.filter((x) => !x.teste).map((x) => x.executora).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
+  if (!emps.length) emps.push("Compec Galasso");
+  $("#simEmpresa").innerHTML = emps.map((v) => `<option${v === SIM?.empresa ? " selected" : ""}>${esc(v)}</option>`).join("");
+  $("#simPapel").value = SIM?.papel || ""; $("#simEmpBox").hidden = $("#simPapel").value !== "executora";
+  $("#admPainel").hidden = false; document.body.style.overflow = "hidden";
+  carregarSugestoes(); carregarListasAdm(); carregarExcluidas();
+  abaAdm(foco === "sug" ? "sug" : (() => { try { return sessionStorage.getItem("lvsst_aba_adm"); } catch { return null; } })() || "sim");
+  if (foco === "sug") { const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" }; if (SIM?.papel && !$("#sugTela").value) $("#sugTela").value = "Tela inicial · visão " + rot[SIM.papel] + (SIM.papel === "executora" ? " (" + SIM.empresa + ")" : ""); setTimeout(() => $("#sugTexto").focus(), 50); }
+}
+function abaAdm(a){
+  document.querySelectorAll("#admTabs button").forEach((b) => b.classList.toggle("on", b.dataset.aba === a));
+  document.querySelectorAll("#admPainel .abasec").forEach((s) => s.classList.toggle("on", s.dataset.aba === a));
+  try { sessionStorage.setItem("lvsst_aba_adm", a); } catch {}
+}
+$("#admTabs").addEventListener("click", (e) => { const b = e.target.closest("[data-aba]"); if (b) abaAdm(b.dataset.aba); });
+function fecharAdm(){ $("#admPainel").hidden = true; document.body.style.overflow = ""; }
+$("#btnAdm").addEventListener("click", () => abrirAdm());
+$("#admFechar").addEventListener("click", fecharAdm);
+$("#admPainel").addEventListener("click", (e) => { if (e.target.id === "admPainel") fecharAdm(); });
+$("#simPapel").addEventListener("change", () => { $("#simEmpBox").hidden = $("#simPapel").value !== "executora"; });
+function aplicarSim(novo){
+  SIM = novo; try { novo ? sessionStorage.setItem("lvsst_sim", JSON.stringify(novo)) : sessionStorage.removeItem("lvsst_sim"); } catch {}
+  INSP_SEL = null; $("#fStatus").value = "__abertos"; cabecalhoPerfil(); render(); fecharAdm(); scrollTo({ top: 0 });
+}
+$("#simAplicar").addEventListener("click", () => {
+  const p = $("#simPapel").value;
+  if (p === "executora" && MODO_TESTE) alert("Atenção: o modo teste está ligado. A executora não vê testes, então a simulação vai mostrar a tela vazia. Desligue o modo teste para ver os dados reais.");
+  aplicarSim(p ? { papel: p, empresa: p === "executora" ? $("#simEmpresa").value : "" } : null);
+});
+document.addEventListener("click", (e) => {
+  if (e.target.id === "simSair") aplicarSim(null);
+  else if (e.target.id === "simSug") abrirAdm("sug");
+  else if (simulando() && e.target.closest("#acoes a")) { if (!confirm("Você está simulando outro perfil. A LV abre de verdade, com o seu usuário de administrador. Continuar?")) e.preventDefault(); }
+});
+// sugestões (tabela "sugestoes", só admin)
+let SUGS = [];
+async function carregarSugestoes(){
+  const { data, error } = await sb.from("sugestoes").select("*").order("criado_em", { ascending: false }).limit(500);
+  if (error) { $("#sugLista").innerHTML = `<p class="hint">Não foi possível carregar as sugestões: ${esc(error.message)}</p>`; return; }
+  SUGS = data; listarSugestoes();
+}
+function listarSugestoes(){
+  const todas = $("#sugVerTodas").checked, l = SUGS.filter((x) => todas || !x.resolvida);
+  $("#sugLista").innerHTML = l.length ? l.map((x) => `<div class="sug${x.resolvida ? " ok" : ""}"><div class="q">${dataHoraBR(x.criado_em)} · ${esc(x.autor_nome || "")}${x.tela ? " · " + esc(x.tela) : ""}</div><div class="t">${esc(x.texto)}</div><button class="lnk" type="button" data-sugok="${x.id}">${x.resolvida ? "Reabrir" : "Marcar como resolvida"}</button> · <button class="lnk" type="button" data-sugdel="${x.id}" style="color:var(--nc)">Apagar</button></div>`).join("")
+    : `<p class="hint">${SUGS.length ? "Nenhuma sugestão pendente." : "Nenhuma sugestão anotada ainda."}</p>`;
+}
+$("#sugVerTodas").addEventListener("change", listarSugestoes);
+$("#sugSalvar").addEventListener("click", async () => {
+  const texto = $("#sugTexto").value.trim(); if (!texto) { $("#sugMsg").textContent = "Escreva a sugestão."; return; }
+  $("#sugSalvar").disabled = true; $("#sugMsg").textContent = "Salvando…";
+  const { error } = await sb.from("sugestoes").insert({ tela: $("#sugTela").value.trim() || null, texto, autor_nome: PERFIL.nome });
+  $("#sugSalvar").disabled = false;
+  if (error) { $("#sugMsg").textContent = "Não foi possível salvar: " + error.message; return; }
+  $("#sugTexto").value = ""; $("#sugMsg").textContent = "Sugestão salva."; carregarSugestoes();
+});
+$("#sugLista").addEventListener("click", async (e) => {
+  const ok = e.target.closest("[data-sugok]"), del = e.target.closest("[data-sugdel]");
+  if (ok) { const x = SUGS.find((s) => s.id === Number(ok.dataset.sugok)); const { error } = await sb.from("sugestoes").update({ resolvida: !x.resolvida }).eq("id", x.id); if (error) alert(error.message); else carregarSugestoes(); }
+  if (del) { if (!confirm("Apagar esta sugestão?")) return; const { error } = await sb.from("sugestoes").delete().eq("id", Number(del.dataset.sugdel)); if (error) alert(error.message); else carregarSugestoes(); }
+});
+$("#sugCopiar").addEventListener("click", async () => {
+  const p = SUGS.filter((x) => !x.resolvida);
+  if (!p.length) { $("#sugMsg").textContent = "Não há sugestões pendentes."; return; }
+  const txt = p.map((x, i) => `${i + 1}. ${x.tela ? "[" + x.tela + "] " : ""}${x.texto}`).join("\n");
+  try { await navigator.clipboard.writeText(txt); $("#sugMsg").textContent = `${p.length} sugest${p.length === 1 ? "ão copiada" : "ões copiadas"}. É só colar na conversa com o Claude.`; }
+  catch { prompt("Copie o texto:", txt); }
+});
+
+// listas do formulário (Frente/Atividade, Ponto de controle/Local, Encarregado/Responsável)
+let LISTAS = [];
+const LOTES = { L1: "Lote 1", L2: "Lote 2" };
+async function carregarListasAdm(){
+  const { data, error } = await sb.from("listas_formulario").select("*").order("nome");
+  if (error) { $("#lsItens").innerHTML = `<p class="hint">Não foi possível carregar as listas: ${esc(error.message)}</p>`; return; }
+  LISTAS = data; mostrarListasAdm();
+}
+function mostrarListasAdm(){
+  const t = $("#lsTipo").value;
+  document.querySelectorAll(".lsPonto").forEach((e) => e.hidden = t !== "ponto");
+  const l = LISTAS.filter((x) => x.tipo === t).sort((a, b) => (b.ativo - a.ativo) || a.nome.localeCompare(b.nome, "pt-BR"));
+  $("#lsItens").innerHTML = l.length ? l.map((x) => `<div class="lsi${x.ativo ? "" : " off"}"><span>${esc(x.nome)}${t === "ponto" ? `<br><small>${x.projeto ? LOTES[x.projeto] || esc(x.projeto) : "Todos os lotes"}${x.lat != null ? ` · ${Number(x.lat).toFixed(5)}, ${Number(x.lon).toFixed(5)}` : " · sem coordenada"}</small>` : ""}</span>
+      <button class="btn sec sm" type="button" data-lsat="${x.id}">${x.ativo ? "Desativar" : "Reativar"}</button><button class="ico" type="button" data-lsdel="${x.id}" title="Apagar da lista" aria-label="Apagar ${esc(x.nome)}">🗑</button></div>`).join("")
+    : `<p class="hint">Nenhum item nesta lista.</p>`;
+}
+$("#lsTipo").addEventListener("change", mostrarListasAdm);
+$("#lsGps").addEventListener("click", () => {
+  if (!navigator.geolocation) { $("#lsMsg").textContent = "Este aparelho não informa a localização."; return; }
+  $("#lsMsg").textContent = "Obtendo a localização…";
+  navigator.geolocation.getCurrentPosition((p) => { $("#lsLat").value = p.coords.latitude.toFixed(6); $("#lsLon").value = p.coords.longitude.toFixed(6); $("#lsMsg").textContent = `Localização obtida (±${Math.round(p.coords.accuracy)} m).`; },
+    () => { $("#lsMsg").textContent = "Não foi possível obter a localização."; }, { enableHighAccuracy: true, timeout: 15000 });
+});
+$("#lsAdd").addEventListener("click", async () => {
+  const t = $("#lsTipo").value, nome = $("#lsNome").value.trim().replace(/\s+/g, " ");
+  if (!nome) { $("#lsMsg").textContent = "Informe o nome."; $("#lsNome").focus(); return; }
+  const novo = { tipo: t, nome };
+  if (t === "ponto") {
+    novo.projeto = $("#lsProjeto").value || null;
+    const la = $("#lsLat").value.trim().replace(",", "."), lo = $("#lsLon").value.trim().replace(",", ".");
+    if (la || lo) {
+      const nla = Number(la), nlo = Number(lo);
+      if (!la || !lo || !isFinite(nla) || !isFinite(nlo) || Math.abs(nla) > 90 || Math.abs(nlo) > 180) { $("#lsMsg").textContent = "Coordenada inválida. Use graus decimais, ex.: -22.966 e -45.642."; return; }
+      novo.lat = nla; novo.lon = nlo;
+    }
+  }
+  $("#lsAdd").disabled = true; $("#lsMsg").textContent = "Incluindo…";
+  const { error } = await sb.from("listas_formulario").insert(novo);
+  $("#lsAdd").disabled = false;
+  if (error) { $("#lsMsg").textContent = /duplicate|unique/i.test(error.message) ? "Este item já existe na lista (se estiver desativado, use Reativar)." : "Não foi possível incluir: " + error.message; return; }
+  $("#lsNome").value = ""; $("#lsLat").value = ""; $("#lsLon").value = ""; $("#lsMsg").textContent = `“${nome}” incluído.`;
+  carregarListasAdm();
+});
+$("#lsItens").addEventListener("click", async (e) => {
+  const at = e.target.closest("[data-lsat]"), del = e.target.closest("[data-lsdel]");
+  if (at) { const x = LISTAS.find((r) => r.id === Number(at.dataset.lsat)); const { error } = await sb.from("listas_formulario").update({ ativo: !x.ativo }).eq("id", x.id); if (error) alert(error.message); else carregarListasAdm(); }
+  if (del) { const x = LISTAS.find((r) => r.id === Number(del.dataset.lsdel)); if (!confirm(`Apagar “${x.nome}” da lista? As inspeções já feitas não mudam.`)) return; const { error } = await sb.from("listas_formulario").delete().eq("id", x.id); if (error) alert(error.message); else carregarListasAdm(); }
+});
+
+/* ---------- CSV ---------- */
+function csv(linhas, colunas){
+  const cel = (v) => { if (v == null) return ""; if (Array.isArray(v)) v = v.join(" | "); v = String(v); return /[";\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v; };
+  return "﻿" + [colunas.map(([, t]) => t).join(";"), ...linhas.map((l) => colunas.map(([k, , fn]) => cel(fn ? fn(l) : l[k])).join(";"))].join("\r\n");
+}
+function baixarCsv(nome, conteudo){
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([conteudo], { type: "text/csv;charset=utf-8" }));
+  a.download = nome; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 2000);
+}
+const num = (v) => v == null ? "" : String(v).replace(".", ",");
+const hora = (x) => x.hora ? String(x.hora).slice(0,5) : "";
+$("#csvDesv").addEventListener("click", () => baixarCsv(`OBS_SP-123_${hojeISO()}.csv`, csv(VIS.nc, [
+  ["codigo","Código da OBS"],["origem","Origem",(x)=>x.tipo_inspecao === "IA" ? "Registro avulso" : "LV"],["tipo","Tipo"],["status","Situação"],["codigo_lv","Código da inspeção"],
+  ["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],
+  ["encarregado","Encarregado"],["inspetor","Inspetor"],["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["item","Item"],["grupo","Grupo / Tema"],
+  ["pergunta","Pergunta"],["descricao","Descrição"],["sugestao","Sugestão / Recomendação de correção"],["acoes","Ações corretivas (CI)"],["gravidade","Criticidade"],
+  ["prazo_dias","Prazo (dias)"],["prazo_limite","Prazo limite",(x)=>dataBR(x.prazo_limite)],["venc","Vencido",(x)=>vencida(x) ? "Sim" : ""],
+  ["trat","Tratativas (histórico)",(x)=>(TRAT.get(x.id) || []).map((t) => `${dataHoraBR(t.criado_em)} · ${ROT_TRAT[t.tipo]} · ${t.usuario_nome || ""}: ${t.texto}${t.anexos?.length ? ` [${t.anexos.length} anexo(s)]` : ""}`).join(" || ")]])));
+$("#csvInsp").addEventListener("click", () => baixarCsv(`Inspecoes_SP-123_${hojeISO()}.csv`, csv(VIS.lv, [
+  ["codigo","Código"],["tipo","Tipo",(x)=>x.tipo === "IA" ? "Registro avulso" : "LV"],["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],
+  ["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],["encarregado","Encarregado"],["inspetor","Inspetor"],
+  ["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["qtd_c","C"],["qtd_ci","CI"],["qtd_nc","NC / apontamentos"],["qtd_na","NA"],
+  ["conformidade","Conformidade (%)",(x)=>num(x.conformidade)],["obs","Observações gerais"]])));
+
+/* ---------- filtros: aplicam sozinhos ---------- */
+for (const id of ["fOrigem","fProjeto","fExecutora","fLocal","fInspetor","fStatus","fGrav","fTipo"]) $("#" + id).addEventListener("change", render);
+let tBusca; $("#fBusca").addEventListener("input", () => { clearTimeout(tBusca); tBusca = setTimeout(render, 200); });
+$("#fDe").addEventListener("change", carregar); $("#fAte").addEventListener("change", carregar);
+$("#btnLimpar").addEventListener("click", () => {
+  for (const id of ["fOrigem","fProjeto","fExecutora","fLocal","fInspetor","fGrav","fTipo","fBusca"]) $("#" + id).value = "";
+  $("#fStatus").value = "__abertos"; INSP_SEL = null;
+  $("#fDe").value = diasAtras(90); $("#fAte").value = hojeISO(); carregar();
+});
+// ao voltar para a aba (ex.: depois de editar uma LV), atualiza sozinho
+document.addEventListener("visibilitychange", () => { if (!document.hidden && PERFIL && carregadoEm && Date.now() - carregadoEm > 60000) carregar(); });
+
+iniciar();
+</script>
+<script>if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));</script>
+
+</body>
+</html>
