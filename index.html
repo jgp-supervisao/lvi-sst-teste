@@ -152,6 +152,7 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .regov .q{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:7px 0;font-size:14px}
 .regov .pil{flex:none;font-weight:700;font-size:12px;border-radius:5px;padding:2px 8px;height:fit-content}
 .regov .pil.C{background:#e3f4e8;color:#1b7f3b}.regov .pil.NC{background:#c62828;color:#fff}.regov .pil.NA{background:#ececee;color:#6e6e73}.regov .pil.CI{background:#fff1cc;color:#8a5a00}.regov .pil.NI{background:#e7ecfb;color:#3b5bdb}
+.regov .obsl{display:flex;flex-wrap:wrap;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);border-radius:8px;padding:6px 8px;margin-bottom:8px;cursor:pointer;font-size:13px;word-break:break-all}.regov .obsl .vai{margin-left:auto;color:#1e6fd0;white-space:nowrap}
 .regov .det{font-size:13px;color:#333;background:#f7f7f9;border-radius:8px;padding:8px 10px;margin:4px 0 8px}
 .regov .ths{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.regov .ths img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
 .item.lv[data-reg],.item[data-ncid]{cursor:pointer}
@@ -383,6 +384,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
       <button type="button" data-aba="usuarios">👤 Usuários</button>
       <button type="button" data-aba="sug">💬 Sugestões</button>
       <button type="button" data-aba="excl">🗑 LVIs excluídas</button>
+      <button type="button" data-aba="aud">🛡 Registro de ações</button>
     </nav>
 
     <div class="abasec" data-aba="sim">
@@ -426,11 +428,20 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
       <span class="hint">Cópia completa de cada LVI apagada (com as OBS e o histórico), quem apagou, quando e a justificativa. O PDF e as fotos continuam guardados.</span>
       <div id="exclLista" style="margin-top:10px"></div>
     </div>
+    <div class="abasec" data-aba="aud" id="secAud">
+      <h4>Registro de ações</h4>
+      <span class="hint">Quem fez, quando e o quê: registros apagados, OBS encerradas e pedidos avaliados, troca manual da situação da OBS, usuários criados ou alterados, acessos bloqueados por senha errada, listas de e-mail e o envio automático. Ninguém consegue editar ou apagar este registro.</span>
+      <div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap">
+        <label class="f" style="flex:0 0 150px">Período<select id="audDias"><option value="7">Últimos 7 dias</option><option value="30" selected>Últimos 30 dias</option><option value="90">Últimos 90 dias</option><option value="3650">Tudo</option></select></label>
+        <label class="f" style="flex:1;min-width:180px">Busca<input id="audBusca" placeholder="usuário, ação, código…"></label>
+      </div>
+      <div id="audLista" style="margin-top:8px"></div>
+    </div>
     <div class="abasec" data-aba="sug" id="secSug">
       <h4>Sugestões de alteração</h4>
       <span class="hint">Anote o que quer mudar no site. Fica guardado no banco, só para administradores.</span>
       <label class="f" style="margin-top:8px">Tela / perfil<input id="sugTela" placeholder="ex.: Painel visto pela executora"></label>
-      <label class="f" style="margin-top:8px">Sugestão<textarea id="sugTexto" placeholder="Descreva a alteração"></textarea></label>
+      <label class="f" style="margin-top:8px">Sugestão<textarea maxlength="4000" id="sugTexto" placeholder="Descreva a alteração"></textarea></label>
       <div class="row"><button class="btn sm" type="button" id="sugSalvar">Salvar sugestão</button><button class="btn sec sm" type="button" id="sugCopiar">Copiar as pendentes</button><label class="chk hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sugVerTodas" style="width:auto;margin:0"> mostrar resolvidas</label></div>
       <p class="hint" id="sugMsg"></p>
       <div id="sugLista"></div>
@@ -454,7 +465,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
     <h3>Apagar LVI</h3>
     <p id="apCod" class="code"></p>
     <p class="hint">A LVI sai do painel, com as OBS dela. Uma cópia completa fica guardada para o administrador, com a sua justificativa. Se for a última LVI registrada, o número volta a ficar livre; se não for, o número não é reaproveitado.</p>
-    <label class="f">Justificativa (obrigatória)<textarea id="apJust" minlength="10" required placeholder="Ex.: LVI duplicada, aplicada por engano na frente errada…"></textarea></label>
+    <label class="f">Justificativa (obrigatória)<textarea maxlength="4000" id="apJust" minlength="10" required placeholder="Ex.: LVI duplicada, aplicada por engano na frente errada…"></textarea></label>
     <p class="hint" id="apMsg"></p>
     <div class="row"><button class="btn" type="submit" id="apOk" style="background:var(--nc)">Apagar LVI</button><button class="btn sec" type="button" id="apCancelar">Cancelar</button></div>
   </form>
@@ -611,9 +622,9 @@ async function entrar(user){
 $("#loginForm").addEventListener("submit", async (e) => {
   e.preventDefault(); if (!sb) return;
   $("#lBtn").disabled = true; $("#lMsg").textContent = "Entrando…";
-  const { data, error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
+  const { data, error, msg } = await Nuvem.entrarComSenha(sb, $("#lEmail").value, $("#lSenha").value);   // Rev. 10: bloqueio após 3 tentativas
   $("#lBtn").disabled = false;
-  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + amigavel(error); return; }
+  if (error) { $("#lMsg").textContent = msg; return; }
   $("#lSenha").value = ""; await entrar(data.user);
 });
 $("#btnEmails").addEventListener("click", () => { $("#menuUsr").hidden = true; $("#emPainel").hidden = false; document.body.style.overflow = "hidden"; $("#emMsg").textContent = ""; carregarEmailsAdm(); });
@@ -660,6 +671,7 @@ $("#fSenha").addEventListener("submit", async (e) => {
   const { error } = await sb.auth.updateUser({ password: a });
   $("#sBtn").disabled = false;
   if (error) { $("#sMsg").textContent = /different|same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : "Não foi possível salvar: " + amigavel(error); return; }
+  try { await sb.rpc("login_ok"); } catch {}   // Rev. 10: nova senha libera o bloqueio de login
   $("#boxSenha").hidden = true; history.replaceState(null, "", location.pathname);
   alert("Senha alterada. Use a nova senha nos próximos acessos.");
   const { data } = await sb.auth.getSession(); if (data.session && !PERFIL) await entrar(data.session.user);
@@ -861,7 +873,7 @@ async function carregar(){
   const de = $("#fDe").value || "2000-01-01", ate = $("#fAte").value || "2100-12-31";
   const [nc, lv, hist, lvAll] = await Promise.all([
     sb.from("vw_nao_conformidades").select("*").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo").limit(10000),
-    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,sentido,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em,teste").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
+    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,sentido,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em,concluida_em,emissao,numero,teste").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
     // histórico completo (sem o filtro de datas) para os mapas de calor e a recorrência
     sb.from("vw_nao_conformidades").select("id,lv_id,data,tipo,status,grupo,item,pergunta,descricao,local,atividade,projeto,executora,inspetor,tipo_inspecao,importada,teste").eq("teste", MODO_TESTE).order("data").limit(20000),
     // datas de todas as inspeções (para os mapas mostrarem só dias/semanas com inspeção)
@@ -871,6 +883,11 @@ async function carregar(){
   if (nc.error || lv.error) { $("#status").textContent = amigavel(nc.error || lv.error); return; }
   await carregarTratativas();
   if (meu !== pedido) return;
+  // Rev. 10: mais recentes primeiro pela data de publicação (emissão); OBS seguem a publicação da LVI, na ordem dos itens
+  const pub = (x) => `${x.emissao || x.data || ""} ${x.concluida_em || x.enviada_em || ""} ${String(x.numero ?? "").padStart(6, "0")}`;
+  lv.data.sort((p, q) => pub(q).localeCompare(pub(p)));
+  const pubLv = new Map(lv.data.map((x) => [x.id, pub(x)]));
+  nc.data.sort((p, q) => (pubLv.get(q.lv_id) || q.data || "").localeCompare(pubLv.get(p.lv_id) || p.data || "") || String(p.codigo).localeCompare(String(q.codigo), "pt-BR", { numeric: true }));
   DADOS = { nc: nc.data, lv: lv.data, hist: (hist.error ? nc.data : hist.data).filter((x) => x.tipo !== "RA"), lvAll: lvAll.error ? lv.data : lvAll.data }; carregadoEm = new Date();
   if (INSP_SEL && !DADOS.lv.some((x) => x.id === INSP_SEL)) INSP_SEL = null;
   montarOpcoes(); render();
@@ -978,7 +995,7 @@ function render(){
   $("#totInsp").textContent = `(${fmt(lv.length)})`;
   const noPainel = PAG === "painel", LIM = 5;
   $("#totInsp").previousSibling.textContent = noPainel ? "Últimas inspeções enviadas " : "Inspeções ";
-  $("#listaInsp").innerHTML = lv.length ? (noPainel ? lv.slice().sort((p, q) => String(q.enviada_em || "").localeCompare(String(p.enviada_em || ""))).slice(0, LIM) : lv).map(cartaoInsp).join("") + (noPainel && lv.length > LIM ? `<a class="vertodas" href="#/lvis">Ver todas as LVIs (${fmt(lv.length)}) ›</a>` : "") : `<div class="vazio">Nenhuma inspeção com estes filtros.</div>`;
+  $("#listaInsp").innerHTML = lv.length ? (noPainel ? lv.slice(0, LIM) : lv).map(cartaoInsp).join("") + (noPainel && lv.length > LIM ? `<a class="vertodas" href="#/lvis">Ver todas as LVIs (${fmt(lv.length)}) ›</a>` : "") : `<div class="vazio">Nenhuma inspeção com estes filtros.</div>`;
   // caixa de desvios
   const st = $("#fStatus").value;
   const sel = INSP_SEL && DADOS.lv.find((x) => x.id === INSP_SEL);
@@ -1139,6 +1156,8 @@ async function abrirRegistro(id, semHistorico){
   const ia = lv.tipo === "IA", ncs = DADOS.nc.filter((n) => n.lv_id === id);
   const pode = !lv.importada && !simulando() && (papel() === "admin" || (papel() === "inspetor" && lv.usuario_id === PERFIL.id));
   const brD = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
+  // Rev. 10: na LVI, cada NC/CI mostra a OBS gerada (código e situação); toque abre a OBS
+  const obsLink = (n) => n ? `<div class="obsl" data-ncid="${n.id}"><span class="tag ${n.tipo}">${n.tipo === "CI" ? "CI" : "OBS"}</span> <b>${esc(n.codigo)}</b> <span class="tag ${esc(String(n.status || "").split(" ")[0])}">${esc(n.status || "")}</span> <span class="vai">abrir ›</span></div>` : "";
   const fotos = (l) => (l || []).length ? `<div class="ths">${l.map((p) => `<img data-foto="${esc(p)}" alt="foto">`).join("")}</div>` : "";
   const cab = [["Data", `${brD(lv.data)}${lv.hora ? " " + esc(lv.hora) : ""}`], ["Projeto", esc(lv.projeto || "—")], ["Executora", esc(lv.executora || "—")], ["Atividade", esc(lv.atividade || "—")],
     ["Local", esc([lv.local, lv.km ? "km " + lv.km : "", lv.sentido ? "sentido " + lv.sentido : ""].filter(Boolean).join(" · ") || "—")], ["Encarregado", esc(lv.encarregado || "—")], ["Inspetor", esc(lv.inspetor || "—")],
@@ -1152,7 +1171,7 @@ async function abrirRegistro(id, semHistorico){
         const cg = {}; g.itens.forEach((i) => { cg[i.resposta] = (cg[i.resposta] || 0) + 1; });
         return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}. ${esc(g.nome || "")}</b><small style="color:var(--mut)">${Object.entries(cg).map(([k, v]) => k + " " + v).join(" · ")}</small></div>
           ${g.itens.map((i) => `<div class="q"><span>${esc(i.item)} ${esc(i.pergunta || "")}</span><span class="pil ${esc(i.resposta)}">${esc(i.resposta)}</span></div>
-            ${i.resposta === "NC" || i.resposta === "CI" ? `<div class="det${ncs.find((n) => n.item === i.item)?.status === "Encerrada" ? " enc" : ""}">${i.descricao ? `<b>Descrição:</b> ${esc(i.descricao)}<br>` : ""}${i.sugestao ? `<b>Sugestão de correção:</b> ${esc(i.sugestao)}<br>` : ""}${i.acoes ? `<b>Ações corretivas:</b> ${esc(i.acoes)}<br>` : ""}${i.gravidade ? `<b>Gravidade:</b> ${esc(i.gravidade)}` : ""}${i.prazo_dias != null ? ` · <b>Prazo:</b> ${esc(i.prazo_dias)} dia(s)` : ""}${fotos(i.fotos)}${fotos(i.fotos_correcao)}</div>` : ""}`).join("")}</div>`;
+            ${i.resposta === "NC" || i.resposta === "CI" ? `<div class="det${ncs.find((n) => n.item === i.item)?.status === "Encerrada" ? " enc" : ""}">${obsLink(ncs.find((n) => n.item === i.item))}${i.descricao ? `<b>Descrição:</b> ${esc(i.descricao)}<br>` : ""}${i.sugestao ? `<b>Sugestão de correção:</b> ${esc(i.sugestao)}<br>` : ""}${i.acoes ? `<b>Ações corretivas:</b> ${esc(i.acoes)}<br>` : ""}${i.gravidade ? `<b>Gravidade:</b> ${esc(i.gravidade)}` : ""}${i.prazo_dias != null ? ` · <b>Prazo:</b> ${esc(i.prazo_dias)} dia(s)` : ""}${fotos(i.fotos)}${fotos(i.fotos_correcao)}</div>` : ""}`).join("")}</div>`;
       }).join("");
   } else {
     corpo = ncs.length ? ncs.map((n) => `<div class="card${n.status === "Encerrada" ? " enc" : ""}" data-ncid="${n.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.codigo)}</b><span class="pil ${n.tipo === "NC" ? "NC" : "CI"}">${n.tipo === "RA" ? "Registro de ação" : "OBS"}</span></div>
@@ -1236,20 +1255,20 @@ async function abrirTratativa(id){
     form = `<label class="f">Motivo do envio<select id="tMotivo">${MOTIVOS.map(([v, t]) => `<option value="${v}"${bloqueia && (v === "solicitacao" || v === "prorrogacao") ? " disabled" : ""}>${t}</option>`).join("")}</select></label>
       ${bloqueia ? `<p class="hint">Já existe um pedido de ${x.status === PRORROG ? "prorrogação" : "encerramento"} aguardando avaliação. Enquanto isso, você pode enviar informações.</p>` : ""}
       <label class="f" id="tDataBox" hidden style="margin-top:8px">Novo prazo proposto<input type="date" id="tData" min="${addDias(hojeISO(), 1)}"></label>
-      <label class="f" style="margin-top:8px"><span id="tRot">O que foi corrigido</span> (obrigatório)<textarea id="tTexto"></textarea></label>
+      <label class="f" style="margin-top:8px"><span id="tRot">O que foi corrigido</span> (obrigatório)<textarea maxlength="4000" id="tTexto"></textarea></label>
       ${blocoFotosHTML()}
       <div class="btns"><button class="btn" type="button" id="tEnviar">Enviar</button></div><p class="hint" id="tMsg"></p>`;
   } else if (pendente(x) && avaliador()) {
     const ped = [...h].reverse().find((t) => t.tipo === "solicitacao" || t.tipo === "prorrogacao");
     form = x.status === PRORROG
       ? `<label class="f">Novo prazo (proposto pela executora: ${ped?.nova_data ? dataBR(ped.nova_data) : "—"})<input type="date" id="tData" value="${esc(ped?.nova_data || "")}" min="${addDias(hojeISO(), 1)}"></label>
-         <label class="f" style="margin-top:8px">Resposta ao pedido (obrigatória)<textarea id="tTexto" placeholder="Ex.: prazo concedido até… / Não há justificativa para…"></textarea></label>
+         <label class="f" style="margin-top:8px">Resposta ao pedido (obrigatória)<textarea maxlength="4000" id="tTexto" placeholder="Ex.: prazo concedido até… / Não há justificativa para…"></textarea></label>
          <div class="btns"><button class="btn ok" type="button" id="tAceitar">Aceitar prorrogação</button><button class="btn no" type="button" id="tRejeitar">Rejeitar (mantém o prazo)</button></div><p class="hint" id="tMsg"></p>`
-      : `<label class="f">Resposta ao pedido (obrigatória)<textarea id="tTexto" placeholder="Ex.: verificado em campo, correção adequada. / Faltou evidência de…"></textarea></label>
+      : `<label class="f">Resposta ao pedido (obrigatória)<textarea maxlength="4000" id="tTexto" placeholder="Ex.: verificado em campo, correção adequada. / Faltou evidência de…"></textarea></label>
          <div class="btns"><button class="btn ok" type="button" id="tAceitar">Aceitar e encerrar</button><button class="btn no" type="button" id="tRejeitar">Rejeitar (volta para Aberta)</button></div><p class="hint" id="tMsg"></p>`;
   } else if (avaliador() && x.tipo === "NC" && aberto(x)) {
     form = `<label class="f">O que deseja fazer<select id="sAcao"><option value="encerramento_direto">Encerrar a OBS (verificado pela supervisão)</option><option value="mensagem">Enviar mensagem à executora</option></select></label>
-      <label class="f" style="margin-top:8px"><span id="sRot">O que foi verificado</span> (obrigatório)<textarea id="tTexto"></textarea></label>
+      <label class="f" style="margin-top:8px"><span id="sRot">O que foi verificado</span> (obrigatório)<textarea maxlength="4000" id="tTexto"></textarea></label>
       ${blocoFotosHTML()}
       <div class="btns"><button class="btn ok" type="button" id="sEnviar">Encerrar OBS</button></div><p class="hint" id="tMsg"></p>`;
   } else if (pendente(x)) form = `<p class="hint">Pedido enviado. Aguardando a avaliação do inspetor ou do administrador.</p>`;
@@ -1470,6 +1489,24 @@ $("#fApagar").addEventListener("submit", async (e) => {
   alert(`LVI ${data.codigo} apagada.` + (MODO_TESTE ? "" : data.numero_reservado ? "\nO número dela não será reaproveitado (não era a última)." : "\nComo era a última LVI, o número volta a ficar livre."));
   carregar();
 });
+/* Rev. 10 · registro de ações sensíveis (tabela auditoria; só o admin lê) */
+let AUD = [];
+async function carregarAuditoria(){
+  const box = $("#audLista"); if (!box) return; box.innerHTML = `<p class="hint">Carregando…</p>`;
+  const de = new Date(Date.now() - Number($("#audDias").value || 30) * 864e5).toISOString();
+  const { data, error } = await sb.from("auditoria").select("criado_em,usuario,papel,acao,alvo,detalhe").gte("criado_em", de).order("criado_em", { ascending: false }).limit(500);
+  if (error) { box.innerHTML = `<p class="hint">Não foi possível carregar: ${esc(amigavel(error))}</p>`; return; }
+  AUD = data || []; mostrarAuditoria();
+}
+function mostrarAuditoria(){
+  const q = ($("#audBusca").value || "").trim().toLowerCase();
+  const l = AUD.filter((x) => !q || [x.usuario, x.papel, x.acao, x.alvo, x.detalhe].join(" ").toLowerCase().includes(q));
+  const quando = (d) => new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" });
+  $("#audLista").innerHTML = l.length ? l.map((x) => `<div class="lsi"><span><b>${esc(x.acao)}</b>${x.alvo ? ` · ${esc(x.alvo)}` : ""}<br><small>${quando(x.criado_em)} · ${esc(x.usuario || "sistema")}${x.papel ? ` (${esc(x.papel)})` : ""}${x.detalhe ? ` · ${esc(x.detalhe)}` : ""}</small></span></div>`).join("")
+    : `<p class="hint">Nenhuma ação registrada no período.</p>`;
+}
+$("#audDias")?.addEventListener("change", carregarAuditoria);
+$("#audBusca")?.addEventListener("input", mostrarAuditoria);
 async function carregarExcluidas(){
   const box = $("#exclLista"); box.innerHTML = `<p class="hint">Carregando…</p>`;
   const { data, error } = await sb.from("lvs_excluidas").select("id,codigo,data,inspetor,pdf_path,justificativa,reserva_numero,excluida_por_nome,excluida_em,observacoes").order("excluida_em", { ascending: false });
@@ -1615,7 +1652,7 @@ function abrirAdm(foco){
   $("#simEmpresa").innerHTML = emps.map((v) => `<option${v === SIM?.empresa ? " selected" : ""}>${esc(v)}</option>`).join("");
   $("#simPapel").value = SIM?.papel || ""; $("#simEmpBox").hidden = $("#simPapel").value !== "executora";
   $("#admPainel").hidden = false; document.body.style.overflow = "hidden";
-  carregarSugestoes(); carregarListasAdm(); carregarExcluidas();
+  carregarSugestoes(); carregarListasAdm(); carregarExcluidas(); carregarAuditoria();
   abaAdm(foco === "sug" ? "sug" : (() => { try { return sessionStorage.getItem("lvsst_aba_adm"); } catch { return null; } })() || "sim");
   if (foco === "sug") { const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" }; if (SIM?.papel && !$("#sugTela").value) $("#sugTela").value = "Tela inicial · visão " + rot[SIM.papel] + (SIM.papel === "executora" ? " (" + SIM.empresa + ")" : ""); setTimeout(() => $("#sugTexto").focus(), 50); }
 }

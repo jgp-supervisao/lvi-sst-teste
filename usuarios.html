@@ -83,6 +83,7 @@ input,select{width:100%;font:inherit;font-size:16px;color:var(--ink);background:
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
+<script src="nuvem.js"></script>
 <script>
 "use strict";
 const SUPABASE_URL = "https://fvmidzcpdtjzddmwwrox.supabase.co";
@@ -121,8 +122,8 @@ async function entrar(user){
 }
 $("#loginForm").addEventListener("submit", async (e) => {
   e.preventDefault(); $("#lMsg").textContent = "Entrando…";
-  const { data, error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
-  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : error.message; return; }
+  const { data, error, msg } = await Nuvem.entrarComSenha(sb, $("#lEmail").value, $("#lSenha").value);   // Rev. 10: bloqueio após 3 tentativas
+  if (error) { $("#lMsg").textContent = msg; return; }
   $("#lMsg").textContent = ""; entrar(data.user);
 });
 

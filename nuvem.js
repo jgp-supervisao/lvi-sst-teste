@@ -250,6 +250,7 @@
     else if (/jwt|expired|not authenticated|invalid refresh|session/i.test(raw)) t = "Sua sessão expirou. Saia e entre de novo.";
     else if (/permission denied|row-level security|violates row|42501|not allowed|forbidden/i.test(raw)) t = "Você não tem permissão para esta ação.";
     else if (/duplicate|unique/i.test(raw)) t = "Este item já existe.";
+    else if (/check constraint|violates check|_val_/i.test(raw)) t = "Algum campo passou do tamanho permitido ou tem um valor inválido. Revise e tente de novo.";
     else if (/timeout|timed out|504|gateway/i.test(raw)) t = "O servidor demorou para responder. Tente de novo.";
     else if (/quota|exceeded the quota|storage full/i.test(raw)) t = "O armazenamento do aparelho está cheio. Libere espaço e tente de novo.";
     else if (/[áàâãéêíóôõúç]/i.test(raw) && raw.length < 300 && !/[{}<>]|\bat\s/.test(raw)) return raw.replace(/^[A-Z_]+:\s*/, "");   // mensagens do próprio app, já em português
@@ -257,9 +258,24 @@
     if (!/^Sem conexão|^Este item já existe/.test(t)) registrarErro(raw || t, [er?.code, er?.details, er?.hint, er?.stack].filter(Boolean).join("\n"));
     return t;
   }
+  /* Rev. 10 · login com bloqueio após 3 senhas erradas; só libera depois de redefinir a senha ("Esqueci minha senha") */
+  const MSG_BLOQ = "Acesso bloqueado após 3 tentativas erradas. Toque em “Esqueci minha senha” para criar uma nova senha.";
+  async function entrarComSenha(sb, email, senha) {
+    email = String(email || "").trim();
+    try { const { data: b } = await sb.rpc("login_situacao", { p_email: email }); if (b === true) return { error: true, msg: MSG_BLOQ }; } catch { /* sem a checagem, segue para o login normal */ }
+    const { data, error } = await sb.auth.signInWithPassword({ email, password: senha });
+    if (!error) { try { await sb.rpc("login_ok"); } catch {} return { data }; }
+    if (/bloquead/i.test(error.message || "")) return { error, msg: MSG_BLOQ };
+    if (/invalid login|invalid credentials/i.test(error.message || "")) {
+      let r = null; try { ({ data: r } = await sb.rpc("login_falha", { p_email: email })); } catch {}
+      if (r === 0) return { error, msg: MSG_BLOQ };
+      return { error, msg: "E-mail ou senha incorretos." + (r ? ` Resta${r > 1 ? "m" : ""} ${r} tentativa${r > 1 ? "s" : ""} antes do bloqueio.` : "") };
+    }
+    return { error, msg: "Não foi possível entrar: " + amigavel(error) };
+  }
   window.amigavel = amigavel;
   const iniciarBase = iniciar;
   iniciar = function (cfg) { iniciarBase(cfg); descarregar(); };
 
-  window.Nuvem = { RASC_DIAS, iniciar, sincronizar, agendar, excluir, locais, situacao, vazio, amigavel, registrarErro };
+  window.Nuvem = { RASC_DIAS, iniciar, sincronizar, agendar, excluir, locais, situacao, vazio, amigavel, registrarErro, entrarComSenha };
 })();

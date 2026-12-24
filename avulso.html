@@ -112,24 +112,24 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
     </div>
     <div class="row2">
       <label class="f">Frente / Atividade <span class="req">*</span><select id="h_atividade"></select></label>
-      <label class="f" id="w_atividade_outra" hidden>Qual atividade?<input id="h_atividade_outra"></label>
+      <label class="f" id="w_atividade_outra" hidden>Qual atividade?<input id="h_atividade_outra" maxlength="200"></label>
     </div>
     <div class="row2">
       <label class="f">Ponto de controle / Local <span class="req">*</span><select id="h_ponto"></select></label>
-      <label class="f" id="w_ponto_outro" hidden>Qual local?<input id="h_ponto_outro"></label>
+      <label class="f" id="w_ponto_outro" hidden>Qual local?<input id="h_ponto_outro" maxlength="200"></label>
     </div>
     <div class="row2">
       <label class="f">Km (digite só os números: 10600 → 010+600)<input id="h_km" inputmode="numeric" autocomplete="off" placeholder="000+000"></label>
       <label class="f">Encarregado / Responsável<select id="h_resp_sel"></select></label>
     </div>
     <div class="row2" id="w_resp_outro" hidden>
-      <label class="f">Qual encarregado / responsável?<input id="h_resp" autocomplete="off"></label>
+      <label class="f">Qual encarregado / responsável?<input id="h_resp" maxlength="200" autocomplete="off"></label>
     </div>
     <div class="row2">
       <label class="f">Data <span class="req">*</span><input id="h_data" type="date"></label>
       <label class="f">Hora<input id="h_hora" type="time"></label>
     </div>
-    <label class="f">Inspetor <span class="req">*</span><input id="h_inspetor" autocomplete="name"></label>
+    <label class="f">Inspetor <span class="req">*</span><input id="h_inspetor" maxlength="200" autocomplete="name"></label>
     <div class="gps"><button class="btn sec sm" id="btnGps" type="button">📍 Capturar GPS</button><span id="gpsTxt">Sem coordenada</span></div>
     <div class="hint" id="obsPerto" hidden></div>
   </section>
@@ -138,7 +138,7 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
   <button class="btn addap" id="btnAdd" type="button">＋ Novo apontamento</button>
   <section class="card">
     <h2>Observações gerais</h2>
-    <textarea id="h_obs" placeholder="Opcional"></textarea>
+    <textarea maxlength="4000" id="h_obs" placeholder="Opcional"></textarea>
     <p class="hint">O preenchimento fica salvo neste aparelho na hora e, com internet, também na sua conta: aparece em “Meus rascunhos de registro avulso” em qualquer aparelho em que você entrar com o seu login (só para você). Rascunhos são eliminados automaticamente 5 dias depois da última alteração. Para recomeçar, use “Limpar” abaixo.</p>
     <button class="btn sec sm" id="btnLimpar" type="button">Limpar esta inspeção</button>
   </section>
@@ -792,6 +792,7 @@ function montarCabecalho(){
     if (p && S.h.lat == null) { S.h.lat = p.lat; S.h.lon = p.lon; S.h.gpsFonte = "ponto"; mostrarGps(); }
     salvar();
   });
+  $("#h_ponto_outro").addEventListener("change", () => setTimeout(perguntarGravarLocal, 50));
   $("#btnGps").addEventListener("click", capturarGps);
   toggleOutros(); mostrarGps();
   window.KmPicker && KmPicker.montar();
@@ -801,6 +802,52 @@ function montarPontos(){
   const extra = S.h.ponto && S.h.ponto !== "__outro" && !pts.some((p) => p.nome === S.h.ponto) ? [[S.h.ponto, S.h.ponto]] : [];
   opt($("#h_ponto"), [["","Selecione"], ...pts.map((p) => [p.nome, p.nome]), ...extra, ["__outro","Outro local"]], S.h.ponto);
 }
+/* Rev. 10 · "Outro local": pergunta se grava o local para as próximas inspeções (fica na lista do projeto).
+   A gravação acontece ao concluir o registro; sem internet, fica na fila do aparelho e vai quando a conexão voltar. */
+const PEND_LOCAIS = "lvsst_locais_pend";
+function perguntarGravarLocal(){
+  const nome = String(S.h.ponto_outro || "").trim().replace(/\s+/g, " ");
+  if (S.h.ponto !== "__outro" || nome.length < 3 || !S.h.projeto) return;
+  if (!["admin", "inspetor"].includes(PERFIL?.papel) || document.querySelector(".pergLocal")) return;
+  if (S.h.gravarLocal && S.h.gravarLocal.nome === nome) return;   // já respondeu para este nome
+  if (MODEL.pontos.some((p) => p.nome.trim().toLowerCase() === nome.toLowerCase() && (!p.lote || p.lote === S.h.projeto))) return;
+  const proj = (MODEL.projetos.find((p) => p.id === S.h.projeto) || {}).nome || S.h.projeto;
+  const ov = document.createElement("div"); ov.className = "pergLocal";
+  ov.style.cssText = "position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px";
+  ov.innerHTML = `<div style="background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px 18px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25)">
+    <h3 style="margin:0 0 8px;font-size:17px">Gravar este local?</h3>
+    <p style="margin:0 0 6px;font-size:15px"><b>${esc(nome)}</b></p>
+    <p style="margin:0 0 14px;font-size:13px;color:#555;line-height:1.4">Se sim, ele passa a aparecer na lista de locais do projeto <b>${esc(proj)}</b> nas próximas inspeções, com o km, o sentido e a coordenada desta inspeção. A gravação acontece quando você concluir.</p>
+    <div style="display:flex;gap:8px"><button type="button" class="btn sec" data-r="nao" style="flex:1">Não</button><button type="button" class="btn" data-r="sim" style="flex:1">Sim, gravar</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-r]")?.dataset.r; if (!r) return;
+    S.h.gravarLocal = { nome, sim: r === "sim" }; salvar(); ov.remove();
+  });
+}
+function registrarLocalNovo(){
+  const g = S.h.gravarLocal, nome = String(S.h.ponto_outro || "").trim().replace(/\s+/g, " ");
+  if (!g?.sim || S.h.ponto !== "__outro" || g.nome !== nome || !S.h.projeto) return;
+  const fila = ls.get(PEND_LOCAIS) || [];
+  if (!fila.some((x) => x.nome.toLowerCase() === nome.toLowerCase() && x.projeto === S.h.projeto))
+    fila.push({ tipo: "ponto", nome, projeto: S.h.projeto, km: S.h.km || null, sentido: S.h.sentido || null, lat: S.h.lat ?? null, lon: S.h.lon ?? null, ativo: true });
+  ls.set(PEND_LOCAIS, fila); S.h.gravarLocal = { ...g, feito: true };
+  enviarLocaisPend();
+}
+async function enviarLocaisPend(){
+  const fila = ls.get(PEND_LOCAIS) || []; if (!fila.length || !sb || !navigator.onLine || !PERFIL?.id) return;
+  const resto = [];
+  for (const x of fila) {
+    try {
+      const { error } = await sb.from("listas_formulario").insert({ ...x, criado_por: PERFIL.id });
+      if (error && error.code !== "23505") { if (/fetch|network/i.test(error.message || "")) resto.push(x); else window.Nuvem?.registrarErro?.("gravar local: " + (error.message || ""), x.nome); }
+    } catch { resto.push(x); }
+  }
+  ls.set(PEND_LOCAIS, resto);
+  if (resto.length < fila.length) carregarListas();
+}
+addEventListener("online", () => enviarLocaisPend());
+setTimeout(() => enviarLocaisPend(), 5000);
 /* ---------- listas do formulário (cadastradas pelo administrador no menu Admin) ---------- */
 function aplicarListas(rows){
   if (!Array.isArray(rows) || !rows.length) return false;
@@ -895,8 +942,8 @@ function montarApontamentos(){
       <div class="hd"><b>Apontamento ${String(i+1).padStart(2,"0")}</b><span class="chip" data-chip></span><span class="miss"></span></div>
       <label class="f">Tema <span class="req">*</span><select data-c="tema"><option value="">Selecione</option>${TEMAS.map((t) => `<option${t===a.tema?" selected":""}>${esc(t)}</option>`).join("")}</select></label>
       <label class="f" data-w="tema_outro"${a.tema === "Outros" ? "" : " hidden"}>Qual tema? <span class="req">*</span><input data-c="tema_outro" value="${esc(a.tema_outro)}"></label>
-      <label class="f">Descrição <span class="req">*</span><textarea data-c="desc">${esc(a.desc)}</textarea></label>
-      <label class="f">Recomendação de correção <span class="hint">(se for OBS)</span><textarea data-c="sug">${esc(a.sug)}</textarea></label>
+      <label class="f">Descrição <span class="req">*</span><textarea maxlength="4000" data-c="desc">${esc(a.desc)}</textarea></label>
+      <label class="f">Recomendação de correção <span class="hint">(se for OBS)</span><textarea maxlength="4000" data-c="sug">${esc(a.sug)}</textarea></label>
       <div class="row2">
         <label class="f">Criticidade <span class="hint">(obrigatória se for OBS)</span><select data-c="grav"><option value="">Selecione</option>${GRAV.map((g) => `<option${g===a.grav?" selected":""}>${g}</option>`).join("")}</select></label>
         <label class="f">Prazo (dias) <span class="hint">(obrigatório se for OBS)</span><input data-c="prazo" type="number" min="0" inputmode="numeric" value="${esc(a.prazo ?? "")}"><span class="hint" data-lim>${lim}</span></label>
@@ -1084,7 +1131,7 @@ async function gerarECompartilhar(n, num, modo = "share"){
   try {
     const codigo = codigoLV(n, num);
     const _ant = S.final || JA_ENVIADO, _mudou = !!(_ant && S.alterado && S.alterado > (_ant.em || "")); const _rev = { emitida: _ant?.emitida || (_ant?.em ? new Date(_ant.em).toLocaleDateString("sv-SE") : hojeISO()), rev: (_ant?.rev || 0) + (_mudou ? 1 : 0), revisada: _mudou ? hojeISO() : _ant?.revisada };
-    S.final = { n, num, codigo, em: new Date().toISOString(), dono: S.final?.dono || PERFIL?.id, ..._rev }; ls.set(STORE_KEY, S);
+    S.final = { n, num, codigo, em: new Date().toISOString(), dono: S.final?.dono || PERFIL?.id, ..._rev }; ls.set(STORE_KEY, S); registrarLocalNovo();
     const blob = await gerarPDF(codigo);
     const nome = nomePdf(codigo);
     const file = new File([blob], nome, { type: "application/pdf" });
@@ -1221,9 +1268,9 @@ $("#loginForm").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!sb) { mostrarLogin(SUPABASE_URL.startsWith("COLE") ? "Banco de dados ainda não configurado." : "Sem conexão com o banco. Verifique a internet e recarregue a página."); return; }
   const btn = $("#lBtn"); btn.disabled = true; $("#lMsg").textContent = "Entrando…";
-  const { data, error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
+  const { data, error, msg } = await Nuvem.entrarComSenha(sb, $("#lEmail").value, $("#lSenha").value);   // Rev. 10: bloqueio após 3 tentativas
   btn.disabled = false;
-  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + amigavel(error); return; }
+  if (error) { $("#lMsg").textContent = msg + (/bloqueado/.test(msg) ? " (na tela inicial do app)" : ""); return; }
   $("#lSenha").value = "";
   await carregarPerfil(data.user);
 });
