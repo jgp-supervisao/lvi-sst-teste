@@ -59,7 +59,15 @@
       L.marker([x.lat, x.lon], { interactive: false, icon: L.divIcon({ className: "locrot", html: `<i></i><span>${String(x.nome).replace(/[<>&]/g, "")}</span>`, iconSize: null, iconAnchor: [6, 6] }) }).addTo(g);
     return g;
   }
-  const CSS = `.fundo-sat .kmrot{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
+  const CSS = `.leaflet-control-layers label{display:flex!important;align-items:center;gap:7px;margin:3px 0!important;padding:0!important;font:13px/1.3 -apple-system,Segoe UI,Roboto,sans-serif!important;color:#1d1d1f;cursor:pointer;white-space:nowrap}
+.leaflet-control-layers label>span,.leaflet-control-layers label>div{display:flex;align-items:center;gap:7px}
+.leaflet-control-layers input{width:auto!important;height:auto!important;min-height:0!important;margin:0!important;padding:0!important;flex:0 0 auto;accent-color:#1d1d1f}
+.leaflet-control-layers-expanded{padding:8px 12px!important}.leaflet-control-layers-separator{margin:6px -12px!important}
+.oe-btn{display:block;width:34px;height:34px;line-height:34px!important;text-align:center;font-size:18px;background:#fff;text-decoration:none;cursor:pointer}
+.oe-btn.on{background:#1e6fd0;color:#fff}
+.oe-etq{position:absolute;left:8px;right:8px;bottom:22px;z-index:800;background:rgba(255,255,255,.96);border-radius:10px;padding:7px 10px;font:13px/1.35 -apple-system,Segoe UI,Roboto,sans-serif;color:#1d1d1f;box-shadow:0 2px 8px rgba(0,0,0,.25)}
+.oe-etq b{color:#1e6fd0}.oe-etq a{color:#7b2cbf;font-weight:700}
+.fundo-sat .kmrot{color:#fff;text-shadow:0 0 3px #000,0 0 3px #000,0 0 3px #000}
 .kmz-long .kmrot.k1,.kmz-long path.kmdot.k1{display:none}.kmz-muito .kmrot{display:none}.kmz-muito .kmrot.k5{display:block}
 .kmrot{font:700 11px/1 -apple-system,Segoe UI,Roboto,sans-serif;color:#1d1d1f;white-space:nowrap;text-shadow:0 0 3px #fff,0 0 3px #fff,0 0 3px #fff}
 .locrot{white-space:nowrap}.locrot i{display:inline-block;width:12px;height:12px;background:#7b2cbf;border:2px solid #fff;box-shadow:0 0 0 1px #7b2cbf;vertical-align:middle}
@@ -80,5 +88,50 @@
     map.on("baselayerchange", (e) => { const v = e.layer === sat ? "sat" : "mapa"; try { localStorage.setItem("lvsst_fundo", v); } catch {} map.getContainer().classList.toggle("fundo-sat", v === "sat"); });
     return { "🗺 Mapa": mapa, "🛰 Satélite": sat };
   }
-  window.Eixo = { fundos, SEGS, MARCOS, KMIN, KMAX, lote, fmt, parse, ponto, projetar, desenhar, locais, leaflet, dist };
+  // Rev. 9 (v3d): botão "📍 Onde estou" — ponto azul com a precisão do GPS, km mais próximo e distância até o eixo.
+  // Segue a pessoa até ela arrastar o mapa ou tocar de novo no botão. op.aoMudar(lat, lon, info) é chamado a cada posição nova;
+  // op.acao = { texto, fn(info) } mostra um link na etiqueta (ex.: "Usar este km").
+  function ondeEstou(map, op = {}) {
+    let watch = null, seguir = true, eu = null, circ = null, ult = null, info = null;
+    const etiq = L.DomUtil.create("div", "oe-etq"); etiq.hidden = true;
+    map.getContainer().appendChild(etiq);
+    L.DomEvent.disableClickPropagation(etiq);
+    const Ctl = L.Control.extend({ options: { position: "topleft" }, onAdd() {
+      const b = L.DomUtil.create("a", "leaflet-bar oe-btn"); b.href = "#"; b.title = "Onde estou"; b.setAttribute("role", "button"); b.innerHTML = "📍";
+      L.DomEvent.on(b, "click", (e) => { L.DomEvent.stop(e); watch == null ? ligar() : desligar(); });
+      this._b = b; return b; } });
+    const ctl = new Ctl(); ctl.addTo(map);
+    const fmtD = (m) => m >= 1000 ? (m / 1000).toFixed(1).replace(".", ",") + " km" : Math.round(m) + " m";
+    function desenhar(p) {
+      const ll = [p.coords.latitude, p.coords.longitude], acc = p.coords.accuracy || 0;
+      if (!eu) { circ = L.circle(ll, { radius: acc, color: "#1e6fd0", weight: 1, fillColor: "#1e6fd0", fillOpacity: .12, interactive: false }).addTo(map);
+        eu = L.circleMarker(ll, { radius: 8, color: "#fff", weight: 3, fillColor: "#1e6fd0", fillOpacity: 1, interactive: false }).addTo(map); }
+      else { eu.setLatLng(ll); circ.setLatLng(ll).setRadius(acc); }
+      const r = projetar(ll[0], ll[1]);
+      info = { lat: ll[0], lon: ll[1], acc, ...(r || {}) };
+      const perto = r && r.dist <= 400;
+      etiq.innerHTML = `<b>${perto ? "km " + r.texto + " · " + r.lote : "Fora do eixo"}</b> · ${r ? "a " + fmtD(r.dist) + " do eixo" : ""} · ±${Math.round(acc)} m<span class="oe-extra"></span>`
+        + (op.acao && perto ? ` <a href="#" class="oe-acao">${op.acao.texto}</a>` : "");
+      const ac = etiq.querySelector(".oe-acao"); if (ac) ac.onclick = (e) => { e.preventDefault(); op.acao.fn(info); };
+      etiq.hidden = false;
+      if (seguir) map.setView(ll, Math.max(map.getZoom(), 16), { animate: !!ult });
+      if (op.aoMudar && (!ult || dist(ult, ll) > 40)) { ult = ll; op.aoMudar(ll[0], ll[1], info); }
+      if (!ult) ult = ll;
+    }
+    function ligar() {
+      if (!navigator.geolocation) { etiq.hidden = false; etiq.textContent = "Este aparelho não informa a localização."; return; }
+      seguir = true; ctl._b.classList.add("on"); etiq.hidden = false; etiq.textContent = "Obtendo a sua posição…";
+      watch = navigator.geolocation.watchPosition(desenhar, () => { etiq.textContent = "Não foi possível obter a posição (verifique a permissão de localização)."; },
+        { enableHighAccuracy: true, maximumAge: 5000, timeout: 20000 });
+      map.on("dragstart", parar);
+    }
+    function parar() { seguir = false; }
+    function desligar() {
+      if (watch != null) navigator.geolocation.clearWatch(watch); watch = null; ctl._b.classList.remove("on");
+      if (eu) { map.removeLayer(eu); map.removeLayer(circ); eu = circ = null; } ult = null; etiq.hidden = true; map.off("dragstart", parar);
+      if (op.aoDesligar) op.aoDesligar();
+    }
+    return { desligar, extra(html) { const x = etiq.querySelector(".oe-extra"); if (x) x.innerHTML = html; } };
+  }
+  window.Eixo = { fundos, ondeEstou, SEGS, MARCOS, KMIN, KMAX, lote, fmt, parse, ponto, projetar, desenhar, locais, leaflet, dist };
 })();

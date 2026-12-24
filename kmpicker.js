@@ -58,6 +58,7 @@
       L.control.layers(Eixo.fundos(MAPA), null, { position: "topright" }).addTo(MAPA);
       EIXO = Eixo.desenhar(MAPA, { peso: 4 });
       LOCS = Eixo.locais(MAPA, MODEL.pontos);
+      Eixo.ondeEstou(MAPA, { acao: { texto: "Usar este km", fn: (i) => definir(i.km, Math.round(i.m / 10) * 10, "gps") } });
       MARC = L.layerGroup().addTo(MAPA);
       MAPA.on("click", (e) => {
         const r = Eixo.projetar(e.latlng.lat, e.latlng.lng);

@@ -234,7 +234,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
 </style>
 </head>
 <body>
-<header class="top"><button class="hamb" id="btnMenu" type="button" aria-label="Menu" hidden>☰</button><span class="logo">JGP</span><h1>Supervisão de SST · SP-123</h1><span class="rev" title="Revisão do app">Rev. 9 · TESTE</span><button class="usr" id="btnUser" type="button" hidden></button></header>
+<header class="top"><button class="hamb" id="btnMenu" type="button" aria-label="Menu" hidden>☰</button><span class="logo">JGP</span><h1>Supervisão de SST · SP-123</h1><span class="rev" title="Revisão do app">Rev. 10 · TESTE</span><button class="usr" id="btnUser" type="button" hidden></button></header>
 <nav class="side" id="side" hidden>
   <a href="#/painel" data-pag="painel"><span class="i">🏠</span><span class="tx">Painel principal</span></a>
   <div id="acoes"><div class="sep"></div><div class="rot">Registrar</div>
@@ -256,7 +256,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
   <button type="button" id="btnTrocar">🔑 Trocar minha senha</button>
   <button type="button" id="btnSair">↩ Sair</button>
 </div>
-<div class="faixateste" id="faixaTeste" hidden>AMBIENTE DE TESTE · Rev. 9 · registros de teste, fora da numeração real · o Painel mostra só os testes</div>
+<div class="faixateste" id="faixaTeste" hidden>AMBIENTE DE TESTE · Rev. 10 · registros de teste, fora da numeração real · o Painel mostra só os testes</div>
 
 <main id="app" hidden>
   <div class="ola"><b id="ola"></b><span class="hint" id="sub"></span></div>
@@ -354,7 +354,16 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
       <button type="button" data-aba="usuarios">👤 Usuários</button>
       <button type="button" data-aba="sug">💬 Sugestões</button>
       <button type="button" data-aba="excl">🗑 LVIs excluídas</button>
+      <button type="button" data-aba="emails">✉ E-mails</button>
     </nav>
+    <div class="abasec" data-aba="emails">
+      <h4>E-mails automáticos</h4>
+      <span class="hint">Remetente: jgpsupervisaosp123@gmail.com. Registros de teste (#T…) vão só para os administradores.</span>
+      <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="emAtivo" style="width:20px;height:20px"> <b>Envio automático ligado</b> <span class="hint">(desligado, nenhum registro real gera e-mail)</span></label>
+      <div id="emGrupos"></div>
+      <div class="row" style="gap:8px;align-items:center;margin-top:8px"><button class="btn sec" type="button" id="emTeste">✉ Enviar e-mail de teste para mim</button><span class="hint" id="emMsg"></span></div>
+      <h4 style="margin-top:16px">Últimos envios</h4><div id="emLog" class="hint">—</div>
+    </div>
     <div class="abasec" data-aba="sim">
       <h4>Simular a visão de outro perfil</h4>
       <span class="hint">Mostra o site como ele aparece para cada perfil, para você conferir e anotar sugestões. É só visual: os dados não mudam e as ações de gravar ficam desativadas.</span>
@@ -524,8 +533,33 @@ function cabecalhoPerfil(){
   if (lv?.final && !lv.final.sync?.ok) av.push(`A LV <b>${esc(lv.final.codigo)}</b> foi concluída mas ainda não foi enviada ao banco. <a href="lv.html?nova=1">Abrir</a>`);
   if (ia?.final && !ia.final.sync?.ok) av.push(`O registro avulso <b>${esc(ia.final.codigo)}</b> tem dados ainda não enviados ao banco. <a href="avulso.html?nova=1">Abrir</a>`);
   $("#avisos").innerHTML = soConsulta ? "" : av.map((t) => `<div class="aviso">⚠ ${t}</div>`).join("");
+  if (!soConsulta) conferirAvisosNoBanco([["lvsst_estado_v1" + SUF, lv], ["lvaberta_estado_v1" + SUF, ia]]);
   montarRascunhosHome();
 }
+// Rev. 10: o aviso "não enviado" confere o banco. Se o registro já está lá, mostra quando foi gravado e deixa descartar o aviso
+async function conferirAvisosNoBanco(pares){
+  const box = $("#avisos"); let html = "";
+  for (const [chave, st] of pares) {
+    if (!st?.final || st.final.sync?.ok || !st.id) continue;
+    let row = null;
+    try { const { data } = await sb.from("lvs").select("id,codigo,revisao,concluida_em,atualizada_em").eq("id", st.id).maybeSingle(); row = data; } catch {}
+    if (!row) continue;
+    const t0 = row.atualizada_em || row.concluida_em, quando = t0 ? ", gravado em " + new Date(t0).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "";
+    const nome = chave.startsWith("lvaberta") ? "registro avulso" : "LV";
+    html += `<div class="aviso" style="background:#fff7e0;border-color:#e8c766;color:#6b4e00">ℹ O ${nome} <b>${esc(row.codigo)}</b> já está no banco (Rev. ${row.revisao || 0}${quando}). O aviso aparece porque o aparelho marcou uma alteração depois do envio.
+      <a href="${chave.startsWith("lvaberta") ? "avulso.html" : "lv.html"}?nova=1">Abrir e conferir</a> · <a href="#" data-descartar="${esc(chave)}">Descartar aviso (vale o que está no banco)</a></div>`;
+  }
+  if (!html) return;
+  // troca os avisos vermelhos desses registros pelos avisos informativos
+  box.querySelectorAll(".aviso").forEach((d) => { pares.forEach(([, st]) => { if (st?.final?.codigo && d.textContent.includes(st.final.codigo)) d.remove(); }); });
+  box.insertAdjacentHTML("beforeend", html);
+}
+document.addEventListener("click", (e) => {
+  const a = e.target.closest("[data-descartar]"); if (!a) return; e.preventDefault();
+  if (!confirm("Descartar o aviso? O registro fica como está no banco. Alterações feitas neste aparelho depois do envio, se houver, não serão enviadas.")) return;
+  const st = ls.get(a.dataset.descartar); if (st?.final) { st.final.sync = { ok: true, em: new Date().toISOString(), descartado: true }; ls.set(a.dataset.descartar, st); }
+  a.closest(".aviso").remove();
+});
 function modoOffline(){
   PERFIL = PERFIL_CACHE; $("#login").hidden = true; $("#app").hidden = false;
   cabecalhoPerfil(); $("#painel").hidden = true; $("#offline").hidden = false;
@@ -537,7 +571,13 @@ async function entrar(user){
   if (p && p.ativo === false) { await sb.auth.signOut(); mostrarLogin("Este usuário está desativado."); return; }
   PERFIL = { id: user.id, email: user.email, nome: p?.nome || user.email, papel: p?.papel || "inspetor", empresa: p?.empresa || "" };
   // a executora nunca trabalha em modo teste
-  if (PERFIL.papel === "executora" && MODO_TESTE) { ls.del("lvsst_modo_teste"); location.reload(); return; }
+  if (PERFIL.papel === "executora" && MODO_TESTE) {
+    // modo teste ligado por engano neste aparelho: desliga e recarrega uma vez
+    if (ls.get("lvsst_modo_teste")) { ls.del("lvsst_modo_teste"); location.reload(); return; }
+    // ambiente de teste (lvi-sst-teste): executora não entra — antes recarregava sem parar
+    $("#app").hidden = false; document.querySelector("main").innerHTML = `<section class="card"><h2>Ambiente de teste</h2><p>Este endereço é só para testes da supervisão. Use o endereço oficial do app para ver e responder as observações.</p><p><button class="btn sec" type="button" onclick="sb.auth.signOut().then(()=>{localStorage.removeItem('lvsst_perfil');location.reload()})">Sair</button></p></section>`;
+    return;
+  }
   ls.set("lvsst_perfil", PERFIL); PERFIL_CACHE = PERFIL;
   $("#login").hidden = true; $("#app").hidden = false; $("#painel").hidden = false; $("#offline").hidden = true;
   cabecalhoPerfil();
@@ -828,8 +868,9 @@ const PEDIDO = "Encerramento solicitado", PRORROG = "Prorrogação solicitada";
 const pendente = (x) => x.status === PEDIDO || x.status === PRORROG;
 const aberto = (x) => x.status === "Aberta" || x.status === "Em atendimento" || pendente(x);
 const avaliador = () => papel() === "inspetor" || papel() === "admin";
-// executora (ou admin) responde a qualquer OBS em aberto; pedidos novos só sem outro pedido pendente
-const podeResponder = (x) => (papel() === "executora" || papel() === "admin") && x.tipo === "NC" && aberto(x);
+// Rev. 9: só a executora envia pedidos (encerramento, prorrogação, informação); inspetor e admin encerram direto ou avaliam o pedido.
+// O admin que quiser ver a tela da executora usa "Ver como executora".
+const podeResponder = (x) => papel() === "executora" && x.tipo === "NC" && aberto(x);
 const ROT_TRAT = { solicitacao: "Solicitação de encerramento", informacao: "Informação para acompanhamento", prorrogacao: "Solicitação de prorrogação de prazo", outro: "Outro motivo",
   aceite: "Encerramento aceito", rejeicao: "Encerramento rejeitado", prorrogacao_aceita: "Prorrogação aceita", prorrogacao_rejeitada: "Prorrogação rejeitada",
   encerramento_direto: "Encerrada pela supervisão", mensagem: "Mensagem da supervisão", verificacao: "Verificação em campo (reinspeção)" };
@@ -1385,6 +1426,28 @@ async function mapaInspecoes(lv){
       sb.from("listas_formulario").select("nome,lat,lon,ativo,tipo").eq("tipo", "ponto").then(({ data }) => Eixo.locais(MAPA, (data || []).filter((x) => x.ativo), loc));
       ex.grupo.eachLayer((l) => l.bringToBack && l.bringToBack());
     }
+    // Rev. 9 (v3d): "📍 Onde estou" — posição em relação ao eixo e OBS em aberto a até 500 m
+    if (window.Eixo) {
+      const camObs = L.layerGroup().addTo(MAPA);
+      const oe = Eixo.ondeEstou(MAPA, {
+        aoDesligar: () => camObs.clearLayers(),
+        aoMudar: async (lat, lon) => {
+          try {
+            const d = 0.006;
+            const { data } = await sb.from("vw_nao_conformidades").select("id,codigo,descricao,lat,lon,status,tipo,prazo_limite,local,km").eq("teste", MODO_TESTE).eq("tipo", "NC")
+              .in("status", ["Aberta", "Em atendimento", PEDIDO, PRORROG]).gte("lat", lat - d).lte("lat", lat + d).gte("lon", lon - d).lte("lon", lon + d).limit(300);
+            const perto = (data || []).filter((x) => x.lat != null).map((x) => ({ ...x, m: distM({ lat, lon }, x) })).filter((x) => x.m <= RAIO_PERTO).sort((a, b) => a.m - b.m);
+            camObs.clearLayers();
+            for (const x of perto) {
+              const venc = x.prazo_limite && x.prazo_limite < hojeISO();
+              L.marker([x.lat, x.lon], { icon: L.divIcon({ className: "", html: `<div style="width:16px;height:16px;transform:rotate(45deg);background:${venc ? "#7f0000" : "#c62828"};border:2px solid #fff;box-shadow:0 0 0 1px #c62828"></div>`, iconSize: [16, 16], iconAnchor: [8, 8] }) })
+                .bindPopup(`<div class="mpop"><b>${esc(x.codigo)}</b><br>${esc(x.status)}${x.prazo_limite ? " · prazo " + dataBR(x.prazo_limite) + (venc ? " (vencido)" : "") : ""}<br>${esc(x.descricao || "")}<br><small>a ${Math.round(x.m)} m de você</small></div>`).addTo(camObs);
+            }
+            oe.extra(perto.length ? ` · <b style="color:#c62828">${perto.length} OBS em aberto</b> a até ${RAIO_PERTO} m · <a href="index.html?perto=1#/obs">ver lista</a>` : ` · nenhuma OBS em aberto a até ${RAIO_PERTO} m`);
+          } catch {}
+        }
+      });
+    }
     CAMADA = L.layerGroup().addTo(MAPA);
   }
   CAMADA.clearLayers();
@@ -1475,10 +1538,67 @@ function abrirAdm(foco){
   $("#simEmpresa").innerHTML = emps.map((v) => `<option${v === SIM?.empresa ? " selected" : ""}>${esc(v)}</option>`).join("");
   $("#simPapel").value = SIM?.papel || ""; $("#simEmpBox").hidden = $("#simPapel").value !== "executora";
   $("#admPainel").hidden = false; document.body.style.overflow = "hidden";
-  carregarSugestoes(); carregarListasAdm(); carregarExcluidas();
+  carregarSugestoes(); carregarListasAdm(); carregarExcluidas(); carregarEmailsAdm();
   abaAdm(foco === "sug" ? "sug" : (() => { try { return sessionStorage.getItem("lvsst_aba_adm"); } catch { return null; } })() || "sim");
   if (foco === "sug") { const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" }; if (SIM?.papel && !$("#sugTela").value) $("#sugTela").value = "Tela inicial · visão " + rot[SIM.papel] + (SIM.papel === "executora" ? " (" + SIM.empresa + ")" : ""); setTimeout(() => $("#sugTexto").focus(), 50); }
 }
+/* ---------- Rev. 10: Admin › E-mails ---------- */
+const EM_GRUPOS = [
+  ["Pedidos da executora → supervisão", "Pedidos de encerramento e de prorrogação, informações e outros motivos", [["sup_para", "Para"], ["sup_cc", "Cópia"]]],
+  ["Emissões e respostas da supervisão → executora", "LVI, registro avulso (inclusive revisões), aceite, rejeição, encerramento e mensagem", [["exe_para", "Para"], ["exe_cc", "Cópia"]]],
+];
+let EMAILS_ADM = [];
+async function carregarEmailsAdm(){
+  if (papel() !== "admin" || !$("#emGrupos")) return;
+  const [{ data: l }, { data: cfg }, { data: lg }] = await Promise.all([
+    sb.from("emails_copia").select("*").order("email"), sb.from("emails_config").select("*").eq("id", 1).maybeSingle(),
+    sb.from("email_log").select("*").order("criado_em", { ascending: false }).limit(12)]);
+  EMAILS_ADM = l || [];
+  $("#emAtivo").checked = !!cfg?.envio_ativo;
+  $("#emGrupos").innerHTML = EM_GRUPOS.map(([t, sub, cols]) => `<div style="border:1px solid var(--line,#e4e4e8);border-radius:10px;padding:10px 12px;margin-bottom:10px">
+    <b>${t}</b><div class="hint" style="margin:2px 0 8px">${sub}</div><div class="row" style="gap:12px;align-items:flex-start">
+    ${cols.map(([g, rot]) => `<div style="flex:1;min-width:220px"><div style="font-weight:700;font-size:13px;margin-bottom:4px">${rot}</div>
+      ${g === "exe_para" ? `<div class="hint" style="padding:5px 0;border-top:1px solid #f0f0f2">✓ encarregado cadastrado no registro (automático)</div>` : ""}
+      ${EMAILS_ADM.filter((x) => x.grupo === g).map((x) => `<div style="display:flex;align-items:center;gap:6px;padding:5px 0;border-top:1px solid #f0f0f2;${x.ativo ? "" : "opacity:.5"}">
+        <span style="flex:1;word-break:break-all">${x.nome ? `<b>${esc(x.nome)}</b><br>` : ""}<small>${esc(x.email)}</small></span>
+        <button type="button" class="btn sec sm" data-emtog="${x.id}">${x.ativo ? "Pausar" : "Ativar"}</button><button type="button" class="btn sec sm" data-emdel="${x.id}" title="Apagar" style="color:#c62828">🗑</button></div>`).join("")}
+      <div style="display:flex;gap:4px;margin-top:6px"><input type="email" placeholder="nome@empresa.com.br" data-emnovo="${g}" style="flex:2;min-width:0"><input placeholder="Nome (opcional)" data-emnome="${g}" style="flex:1;min-width:0"><button type="button" class="btn sm" data-emadd="${g}">+</button></div></div>`).join("")}
+    </div></div>`).join("");
+  $("#emLog").innerHTML = (lg || []).length ? `<table style="width:100%;font-size:12px;border-collapse:collapse">${lg.map((x) => `<tr><td style="padding:3px 6px 3px 0;white-space:nowrap">${new Date(x.criado_em).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}</td><td style="padding:3px 6px">${esc(x.codigo || x.evento)}</td><td style="padding:3px 6px">${esc(x.status)}${x.erro ? ": " + esc(x.erro) : ""}</td><td style="padding:3px 0">${esc([...(x.para || []), ...(x.cc || [])].join(", "))}</td></tr>`).join("")}</table>` : "Nenhum envio ainda.";
+}
+document.addEventListener("click", async (e) => {
+  const add = e.target.closest("[data-emadd]"), tog = e.target.closest("[data-emtog]"), del = e.target.closest("[data-emdel]");
+  if (!add && !tog && !del) return;
+  const msg = (t) => ($("#emMsg").textContent = t || "");
+  if (add) {
+    const g = add.dataset.emadd, em = $(`[data-emnovo="${g}"]`).value.trim().toLowerCase(), nome = $(`[data-emnome="${g}"]`).value.trim();
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg("E-mail inválido. Ex.: nome@empresa.com.br"); return; }
+    const { error } = await sb.from("emails_copia").insert({ grupo: g, email: em, nome: nome || null });
+    if (error) { msg(/duplicate|unique/i.test(error.message) ? "Este e-mail já está nesta lista." : error.message); return; }
+  } else if (tog) {
+    const x = EMAILS_ADM.find((r) => String(r.id) === tog.dataset.emtog);
+    await sb.from("emails_copia").update({ ativo: !x.ativo }).eq("id", x.id);
+  } else {
+    const x = EMAILS_ADM.find((r) => String(r.id) === del.dataset.emdel);
+    if (!confirm(`Tirar ${x.email} desta lista?`)) return;
+    await sb.from("emails_copia").delete().eq("id", x.id);
+  }
+  msg(""); carregarEmailsAdm();
+});
+document.addEventListener("change", async (e) => {
+  if (e.target.id !== "emAtivo") return;
+  const v = e.target.checked;
+  if (v && !confirm("Ligar o envio automático? A partir de agora, LVIs, registros avulsos e respostas de OBS reais passam a gerar e-mails.")) { e.target.checked = false; return; }
+  const { error } = await sb.from("emails_config").update({ envio_ativo: v }).eq("id", 1);
+  if (error) { e.target.checked = !v; $("#emMsg").textContent = error.message; }
+});
+document.addEventListener("click", async (e) => {
+  if (!e.target.closest("#emTeste")) return;
+  $("#emMsg").textContent = "Enviando…";
+  const { error } = await sb.rpc("email_teste");
+  $("#emMsg").textContent = error ? "Não foi possível: " + error.message : "Pedido enviado. Confira sua caixa de entrada em alguns segundos.";
+  setTimeout(carregarEmailsAdm, 8000);
+});
 function abaAdm(a){
   document.querySelectorAll("#admTabs button").forEach((b) => b.classList.toggle("on", b.dataset.aba === a));
   document.querySelectorAll("#admPainel .abasec").forEach((s) => s.classList.toggle("on", s.dataset.aba === a));

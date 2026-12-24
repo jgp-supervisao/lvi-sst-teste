@@ -24,8 +24,8 @@
     } catch { return null; }
   }
 
-  const COR = { C: ["E3F4E6", "1B6E2D"], CI: ["FFF1CC", "8A5A00"], NC: ["C62828", "FFFFFF"], NA: ["ECECEE", "6E6E73"] };
-  const ROT = { C: "Conforme", CI: "Correção imediata", NC: "Não conforme", NA: "Não aplicável" };
+  const COR = { C: ["E3F4E6", "1B6E2D"], CI: ["FFF1CC", "8A5A00"], NC: ["C62828", "FFFFFF"], NA: ["ECECEE", "6E6E73"], NI: ["E7ECFB", "3B5BDB"] };
+  const ROT = { C: "Conforme", CI: "Correção imediata", NC: "Não conforme", NA: "Não aplicável", NI: "Não inspecionado" };
 
   async function gerar(d) {
     await carregarScript(LIB_DOCX);
@@ -80,7 +80,7 @@
       const ca = d.contAvulso || {};
       corpo.push(p(t("Resultado da inspeção", { size: 22, bold: true }), { before: 240, after: 80, keepNext: true }));
       const cx = [[d.apontamentos.length, "Apontamentos"], [ca["Crítica"] || 0, "Crítica"], [ca["Alta"] || 0, "Alta"], [ca["Média"] || 0, "Média"], [ca["Baixa"] || 0, "Baixa"]];
-      corpo.push(tabela(Array(5).fill(LARG / 5), [new TableRow({ children: cx.map(([v, r], i) => cel([
+      corpo.push(tabela(Array(caixas.length).fill(Math.floor(LARG / caixas.length)), [new TableRow({ children: cx.map(([v, r], i) => cel([
         p(t(v, { size: 28, bold: true, color: i === 0 ? "FFFFFF" : "1D1D1F" }), { align: AlignmentType.CENTER, after: 0 }),
         p(t(r, { size: 13, color: i === 0 ? "C8C8C8" : "6E6E73" }), { align: AlignmentType.CENTER, after: 0 })
       ], { w: LARG / 5, fill: i === 0 ? "1D1D1F" : undefined, va: VerticalAlign.CENTER })) })]));
@@ -104,11 +104,11 @@
     if (d.temasFora) corpo.push(tabela([LARG], [new TableRow({ children: [cel(p([t("Temas aplicados: ", { size: 16, bold: true }), t(d.temasFora.aplicados + " · ", { size: 16 }), t("Não aplicados nesta inspeção: ", { size: 16, bold: true }), t(d.temasFora.fora, { size: 16 })], { after: 0 }), { w: LARG })] })]));
     // Resultado da inspeção
     corpo.push(p([t("Resultado da inspeção", { size: 22, bold: true }), t(`   ${d.total} itens`, { size: 16, color: "8C8C91" })], { before: 240, after: 80, keepNext: true }));
-    const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "NC · Não conforme"], [d.cont.NA, "NA · Não aplicável"], [d.conf, "Conformidade"]];
+    const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "NC · Não conforme"], [d.cont.NA, "NA · Não aplicável"], ...(d.cont.NI ? [[d.cont.NI, "NI · Não inspecionado"]] : []), [d.conf, "Conformidade"]];
     corpo.push(tabela(Array(5).fill(LARG / 5), [new TableRow({ children: caixas.map(([v, r], i) => cel([
-      p(t(v, { size: 28, bold: true, color: i === 4 ? "FFFFFF" : "1D1D1F" }), { align: AlignmentType.CENTER, after: 0 }),
-      p(t(r, { size: 13, color: i === 4 ? "C8C8C8" : "6E6E73" }), { align: AlignmentType.CENTER, after: 0 })
-    ], { w: LARG / 5, fill: i === 4 ? "1D1D1F" : undefined, va: VerticalAlign.CENTER })) })]));
+      p(t(v, { size: 28, bold: true, color: i === caixas.length - 1 ? "FFFFFF" : "1D1D1F" }), { align: AlignmentType.CENTER, after: 0 }),
+      p(t(r, { size: 13, color: i === caixas.length - 1 ? "C8C8C8" : "6E6E73" }), { align: AlignmentType.CENTER, after: 0 })
+    ], { w: Math.floor(LARG / caixas.length), fill: i === caixas.length - 1 ? "1D1D1F" : undefined, va: VerticalAlign.CENTER })) })]));
     corpo.push(p(t("Conformidade = (C + 0,5 × CI) ÷ (C + CI + NC) × 100. CI vale meio ponto; itens NA não entram no cálculo.", { size: 14, color: "8C8C91" }), { before: 60, after: 120 }));
 
     // Rev7 · Reinspeção: verificação das OBS em aberto
@@ -144,17 +144,17 @@
     // Perguntas por tema
     let nObs = 0;
     for (const g of d.grupos) {
-      const cg = { C: 0, CI: 0, NC: 0, NA: 0 }; g.itens.forEach((i) => { if (cg[i.resposta] != null) cg[i.resposta]++; });
+      const cg = { C: 0, CI: 0, NC: 0, NA: 0, NI: 0 }; g.itens.forEach((i) => { if (cg[i.resposta] != null) cg[i.resposta]++; });
       // Rev. 9: tema todo NA sai recolhido, numa faixa cinza com NA (igual ao PDF)
-      if (g.itens.length && cg.NA === g.itens.length && !g.itens.some((i) => i.mantida != null || verifPorItem(i.item).length)) {
+      if (g.itens.length && cg.NA + cg.NI === g.itens.length && !g.itens.some((i) => i.mantida != null || verifPorItem(i.item).length)) {
         const n = g.itens.length;
         corpo.push(tabela([LARG - 1100, 1100], [new TableRow({ children: [
-          cel(p([t(`${g.n}. ${g.nome}`, { size: 19, bold: true, color: "6E6E73" }), t(`     ${n} pergunta${n > 1 ? "s" : ""} não aplicáve${n > 1 ? "is" : "l"} · itens recolhidos`, { size: 14, color: "8C8C91" })], { after: 0 }), { w: LARG - 1100, fill: "F4F4F6", va: VerticalAlign.CENTER }),
-          cel(p(t("NA", { size: 16, bold: true, color: "FFFFFF" }), { align: AlignmentType.CENTER, after: 0 }), { w: 1100, fill: "6E6E73", va: VerticalAlign.CENTER })] })]));
+          cel(p([t(`${g.n}. ${g.nome}`, { size: 19, bold: true, color: "6E6E73" }), t(`     ${!cg.NI ? `${n} pergunta${n > 1 ? "s" : ""} não aplicáve${n > 1 ? "is" : "l"}` : !cg.NA ? `${n} pergunta${n > 1 ? "s" : ""} não inspecionada${n > 1 ? "s" : ""}` : `${cg.NA} NA · ${cg.NI} NI`} · itens recolhidos`, { size: 14, color: "8C8C91" })], { after: 0 }), { w: LARG - 1100, fill: "F4F4F6", va: VerticalAlign.CENTER }),
+          cel(p(t(!cg.NI ? "NA" : !cg.NA ? "NI" : "NA/NI", { size: 16, bold: true, color: "FFFFFF" }), { align: AlignmentType.CENTER, after: 0 }), { w: 1100, fill: cg.NI ? "3B5BDB" : "6E6E73", va: VerticalAlign.CENTER })] })]));
         corpo.push(p(t("", { size: 6 }), { after: 0 }));
         continue;
       }
-      corpo.push(p([t(`${g.n}. ${g.nome}`, { size: 20, bold: true }), t(`     C ${cg.C} · CI ${cg.CI} · NC ${cg.NC} · NA ${cg.NA}`, { size: 14, color: "8C8C91" })], { before: 200, after: 60, keepNext: true }));
+      corpo.push(p([t(`${g.n}. ${g.nome}`, { size: 20, bold: true }), t(`     C ${cg.C} · CI ${cg.CI} · NC ${cg.NC} · NA ${cg.NA}${cg.NI ? " · NI " + cg.NI : ""}`, { size: 14, color: "8C8C91" })], { before: 200, after: 60, keepNext: true }));
       const linhas = [];
       for (const it of g.itens) {
         const [fundo, letra] = COR[it.resposta] || ["FFFFFF", "1D1D1F"];

@@ -98,7 +98,7 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
 </style>
 </head>
 <body>
-<header class="top"><a class="home" href="index.html" onclick="try{gravarLocal()}catch(e){}" title="Início">Início</a><span class="logo">JGP</span><h1>Registro avulso · SST</h1><span class="rev" title="Revisão do app">Rev. 9 · TESTE</span><span class="saved" id="saved"></span><button class="usr" id="btnUser" type="button" hidden></button></header>
+<header class="top"><a class="home" href="index.html" onclick="try{gravarLocal()}catch(e){}" title="Início">Início</a><span class="logo">JGP</span><h1>Registro avulso · SST</h1><span class="rev" title="Revisão do app">Rev. 10 · TESTE</span><span class="saved" id="saved"></span><button class="usr" id="btnUser" type="button" hidden></button></header>
 <div class="nfaixa" id="nFaixa" hidden></div>
 <div class="faixateste" id="faixaTeste" hidden>MODO TESTE · não conta na numeração · apague depois no Painel</div>
 <main id="app">
@@ -1098,7 +1098,7 @@ async function gerarECompartilhar(n, num, modo = "share"){
     msg.innerHTML = base + (env.ok ? " <b style='color:var(--c)'>✓ Registrada no banco de dados.</b>" : ` <b style='color:var(--nc)'>⚠ Não enviada ao banco: ${esc(env.msg)}</b> Use “Enviar ao banco” na faixa do topo.`);
     const acts = btn.parentElement;
     if (!$("#mNova")) {
-      acts.insertAdjacentHTML("beforeend", `<button class="btn sec" id="mWord" type="button">📄 Baixar em Word</button><button class="btn sec" id="mNova" type="button">Fazer outro registro avulso</button><button class="btn sec" id="mBaixar" type="button">Baixar o PDF de novo</button>`);
+      acts.insertAdjacentHTML("beforeend", `<div style="display:flex;gap:8px"><button class="btn sec" id="mBaixar" type="button" style="flex:1">⬇ Baixar PDF</button><button class="btn sec" id="mWord" type="button" style="flex:1">📄 Baixar Word</button></div><button class="btn sec" id="mNova" type="button">Fazer outro registro avulso</button>`);
       $("#mWord").onclick = (e) => baixarWord(e.currentTarget);
       $("#mBaixar").onclick = () => baixar(blob, nome);
       $("#mNova").onclick = novaLV;
@@ -1507,7 +1507,7 @@ async function gerarPDF(codigo){
   const tot = pdf.getNumberOfPages();
   for (let p = 1; p <= tot; p++) { pdf.setPage(p);
     if (MODO_TESTE) { try { pdf.setGState(new pdf.GState({ opacity: 0.13 })); } catch {} font(110, "bold", [198,40,40]); pdf.text("TESTE", 52, 205, { angle: 35 }); try { pdf.setGState(new pdf.GState({ opacity: 1 })); } catch {} }
-    font(7, "normal", [140,140,145]); pdf.text(`${codigo} · Rev. ${infoRevisao().rev}`, M, 297 - 8); pdf.text(`Página ${p} de ${tot}`, W - M, 297 - 8, { align: "right" }); font(6, "normal", [170,170,175]); pdf.text("Gerado no app LV SST · versão do app: Rev. 9", W/2, 297 - 4.5, { align: "center" }); }
+    font(7, "normal", [140,140,145]); pdf.text(`${codigo} · Rev. ${infoRevisao().rev}`, M, 297 - 8); pdf.text(`Página ${p} de ${tot}`, W - M, 297 - 8, { align: "right" }); font(6, "normal", [170,170,175]); pdf.text("Gerado no app LV SST · versão do app: Rev. 10", W/2, 297 - 4.5, { align: "center" }); }
   return pdf.output("blob");
 }
 
