@@ -30,6 +30,7 @@
     salvar(); atualizar();
   }
   function atualizar() {
+    window.atualizarCoord && atualizarCoord();   // Rev. 10: coordenada do registro acompanha o km
     const p = atual();
     $("#kmKm").value = p ? String(p.km).padStart(3, "0") : "—";
     $("#kmM").value = p ? String(p.m).padStart(3, "0") : "—";
@@ -47,7 +48,7 @@
         L.circleMarker(pt, { radius: 9, color: "#c62828", weight: 4, fillColor: "#fff", fillOpacity: 1, interactive: false }).addTo(MARC);
         if (!MAPA.getBounds().pad(-0.1).contains(pt)) MAPA.panTo(pt);
       } else EIXO.destacar(null);
-      if (S.h.lat != null) L.circleMarker([S.h.lat, S.h.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#3b5bdb", fillOpacity: 1, interactive: false }).bindTooltip("Sua posição").addTo(MARC);
+      if (S.h.gpsPre) L.circleMarker([S.h.gpsPre.lat, S.h.gpsPre.lon], { radius: 6, color: "#fff", weight: 2, fillColor: "#3b5bdb", fillOpacity: 1, interactive: false }).bindTooltip("Sua posição").addTo(MARC);
     }
   }
   async function abrirMapa() {
@@ -67,7 +68,7 @@
       });
       const p = atual();
       if (p && p.km >= Eixo.KMIN && p.km < Eixo.KMAX) MAPA.setView(Eixo.ponto(p.km, p.m), 15);
-      else if (S.h.lat != null) MAPA.setView([S.h.lat, S.h.lon], 15);
+      else if (S.h.gpsPre) MAPA.setView([S.h.gpsPre.lat, S.h.gpsPre.lon], 15);
       else MAPA.fitBounds(EIXO.bounds(), { padding: [10, 10] });
     }
     setTimeout(() => MAPA.invalidateSize(), 50);
@@ -102,7 +103,7 @@
     d.addEventListener("click", (e) => {
       const k = e.target.closest("[data-kd]"), m = e.target.closest("[data-md]");
       if (!k && !m) return;
-      const p = atual() || { km: S.h.lat != null ? (Eixo.projetar(S.h.lat, S.h.lon) || {}).km || 25 : 25, m: 0 };
+      const p = atual() || { km: S.h.gpsPre ? (Eixo.projetar(S.h.gpsPre.lat, S.h.gpsPre.lon) || {}).km || 25 : 25, m: 0 };
       if (k) definir(p.km + Number(k.dataset.kd), p.m, "manual");
       else {
         const dm = Number(m.dataset.md); let km = p.km, mm = dm > 0 ? Math.floor(p.m / 50) * 50 + 50 : Math.ceil(p.m / 50) * 50 - 50;
@@ -115,8 +116,8 @@
   }
   // GPS capturado: sugere o km se o campo estiver vazio e o ponto estiver perto do eixo
   function sugerirPeloGps() {
-    if (!window.Eixo || S.h.lat == null) return;
-    const r = Eixo.projetar(S.h.lat, S.h.lon);
+    if (!window.Eixo || !S.h.gpsPre) return;
+    const r = Eixo.projetar(S.h.gpsPre.lat, S.h.gpsPre.lon);
     if (!r || r.dist > 300) { if ($("#kmPick")) atualizar(); return; }
     if (!S.h.km) definir(r.km, Math.round(r.m / 10) * 10, "gps"); else atualizar();
   }

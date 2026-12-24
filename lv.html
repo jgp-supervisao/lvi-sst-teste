@@ -130,6 +130,7 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
 .nfaixa.ok{background:#e3f4e6;color:#1b6e2d;border-color:#c6e8cd}.nfaixa.pend{background:#fff4d6;color:#6b4e00;border-color:#efd99a}.nfaixa.env{background:#e8eefc;color:#2a46a8;border-color:#c9d6f6}
 .nfaixa button{font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:5px 9px;border:1px solid currentColor;background:#fff;color:inherit;cursor:pointer}
 .pdfph{display:flex;align-items:center;justify-content:center;background:#f1f1f4;text-align:center;font-size:12px;font-weight:700;color:#55555a}.pdfph small{font-weight:400;font-size:10px;word-break:break-all}
+.greg{background:#eef6ff;border-radius:8px;padding:8px 10px;color:#1d4f91;font-size:13px;line-height:1.45}.gpre{background:#f4f4f6;border-radius:8px;padding:8px 10px;color:#555;font-size:13px;line-height:1.45;margin-top:6px}.mono{font-family:ui-monospace,Menlo,monospace}
 </style>
 </head>
 <body>
@@ -174,7 +175,7 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
       <label class="f">Hora<input id="h_hora" type="time"></label>
     </div>
     <label class="f">Inspetor <span class="req">*</span><input id="h_inspetor" maxlength="200" autocomplete="name"></label>
-    <div class="gps"><button class="btn sec sm" id="btnGps" type="button">📍 Capturar GPS</button><span id="gpsTxt">Sem coordenada</span></div>
+    <div id="gpsBox" style="margin-top:4px"></div>
     <div class="hint" id="obsPerto" hidden></div>
   </section>
   <section class="card" id="resCard">
@@ -876,7 +877,7 @@ function montarCabecalho(){
   montarListas();
   for (const k of ["km","resp","data","hora","inspetor","obs","atividade_outra","ponto_outro"]) {
     const el = $("#h_" + k); el.value = S.h[k] || "";
-    el.addEventListener("input", () => { if (k === "km") el.value = formatarKm(el.value); S.h[k] = el.value; if (k === "inspetor") ls.set("lvsst_inspetor", el.value); salvar(); });
+    el.addEventListener("input", () => { if (k === "km") el.value = formatarKm(el.value); S.h[k] = el.value; if (k === "inspetor") ls.set("lvsst_inspetor", el.value); salvar(); if (k === "km") atualizarCoord(); });
   }
   $("#h_projeto").addEventListener("change", (e) => { S.h.projeto = e.target.value; S.h.ponto = ""; montarPontos(); salvar(); });
   $("#h_executora").addEventListener("change", (e) => { S.h.executora = e.target.value; salvar(); });
@@ -887,12 +888,11 @@ function montarCabecalho(){
     S.h.ponto = e.target.value; toggleOutros();
     const p = MODEL.pontos.find((x) => x.nome === S.h.ponto);
     if (window.KmPicker) KmPicker.aoEscolherLocal(S.h.ponto);
-    if (p && S.h.lat == null) { S.h.lat = p.lat; S.h.lon = p.lon; S.h.gpsFonte = "ponto"; mostrarGps(); }
+    atualizarCoord();
     salvar();
   });
   $("#h_ponto_outro").addEventListener("change", () => setTimeout(perguntarGravarLocal, 50));
-  $("#btnGps").addEventListener("click", capturarGps);
-  toggleOutros(); mostrarGps();
+  toggleOutros(); atualizarCoord(); if (!S.h.gpsPre) capturarGps();
   window.KmPicker && KmPicker.montar();
 }
 function montarPontos(){
@@ -994,9 +994,36 @@ function toggleOutros(){
   $("#w_ponto_outro").hidden = S.h.ponto !== "__outro";
 }
 function mostrarGps(){
-  $("#gpsTxt").textContent = S.h.lat != null
-    ? `${S.h.lat.toFixed(6)}, ${S.h.lon.toFixed(6)}${S.h.gpsFonte === "ponto" ? " (do ponto de controle)" : S.h.gpsPrec ? ` (±${Math.round(S.h.gpsPrec)} m)` : ""}`
-    : "Sem coordenada";
+  // Rev. 10 · duas coordenadas: a do registro (calculada pelo km) e a do preenchimento (GPS do aparelho, só o admin vê)
+  const box = $("#gpsBox"); if (!box) return;
+  const f = (n) => Number(n).toFixed(6);
+  const reg = S.h.lat != null
+    ? `📍 <b>Coordenada do registro</b> (${S.h.gpsFonte === "km" ? "pelo km " + esc(S.h.km) : S.h.gpsFonte === "ponto" ? "do local cadastrado" : "registro antigo"})<br><span class="mono">${f(S.h.lat)}, ${f(S.h.lon)}</span> · calculada sozinha`
+    : `📍 <b>Coordenada do registro</b><br>Informe o km (ou escolha um local cadastrado com ponto no mapa) para calcular.`;
+  let pre = "";
+  if (PERFIL?.papel === "admin") {
+    const g = S.h.gpsPre;
+    const R = 6371, r = Math.PI / 180;
+    const d = g && S.h.lat != null ? (() => { const a = Math.sin((S.h.lat - g.lat) * r / 2) ** 2 + Math.cos(g.lat * r) * Math.cos(S.h.lat * r) * Math.sin((S.h.lon - g.lon) * r / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); })() : null;
+    const dt = d == null ? "" : d < 1 ? ` · a ${Math.round(d * 1000)} m do registro` : ` · a ${d.toFixed(d < 10 ? 1 : 0).replace(".", ",")} km do registro`;
+    pre = `<div class="gpre">📱 <b>Local do preenchimento</b> <small>(só o administrador vê)</small><br>${g ? `<span class="mono">${f(g.lat)}, ${f(g.lon)}</span>${g.prec ? ` (±${g.prec} m)` : ""}${dt}` : "Sem localização do aparelho (permissão negada ou indisponível)."}</div>`;
+  }
+  box.innerHTML = `<div class="greg">${reg}</div>${pre}`;
+}
+function coordDoRegistro(){
+  const p = window.Eixo && Eixo.parse(S.h.km);
+  if (p && p.km >= Eixo.KMIN && p.km < Eixo.KMAX) { const c = Eixo.ponto(p.km, p.m); return { lat: c[0], lon: c[1], fonte: "km" }; }
+  const pt = (MODEL.pontos || []).find((x) => x.nome === S.h.ponto && x.lat != null && (!x.lote || x.lote === S.h.projeto));
+  return pt ? { lat: pt.lat, lon: pt.lon, fonte: "ponto" } : null;
+}
+function atualizarCoord(){
+  if (S.final && !S.editando) { mostrarGps(); return; }
+  const c = coordDoRegistro();
+  if (c || S.h.gpsFonte === "km" || S.h.gpsFonte === "ponto" || S.h.gpsFonte === "gps") {   // registro antigo sem km nem local fica como estava
+    const lat = c ? c.lat : null, lon = c ? c.lon : null;
+    if (S.h.lat !== lat || S.h.lon !== lon) { S.h.lat = lat; S.h.lon = lon; S.h.gpsFonte = c ? c.fonte : undefined; delete S.h.gpsPrec; salvar(); setTimeout(avisoObsProximas, 0); }
+  }
+  mostrarGps();
 }
 // Rev. 9: OBS em aberto num raio de 500 m do ponto capturado
 async function avisoObsProximas(){
@@ -1014,11 +1041,11 @@ async function avisoObsProximas(){
   } catch (e) { console.warn(e); }
 }
 function capturarGps(){
-  if (!navigator.geolocation) { $("#gpsTxt").textContent = "GPS indisponível neste navegador"; return; }
-  $("#gpsTxt").textContent = "Obtendo posição…";
+  // Rev. 10: localização do aparelho, capturada sozinha ao abrir; não muda a coordenada do registro
+  if (!navigator.geolocation || (S.final && !S.editando)) return;
   navigator.geolocation.getCurrentPosition(
-    (p) => { S.h.lat = p.coords.latitude; S.h.lon = p.coords.longitude; S.h.gpsPrec = p.coords.accuracy; S.h.gpsFonte = "gps"; mostrarGps(); salvar(); window.KmPicker && KmPicker.sugerirPeloGps(); avisoObsProximas(); },
-    () => { $("#gpsTxt").textContent = "Não foi possível obter o GPS (verifique a permissão de localização)"; },
+    (p) => { S.h.gpsPre = { lat: p.coords.latitude, lon: p.coords.longitude, prec: Math.round(p.coords.accuracy || 0) || null, em: new Date().toISOString() }; salvar(); mostrarGps(); window.KmPicker && KmPicker.sugerirPeloGps(); },
+    () => { mostrarGps(); },
     { enableHighAccuracy: true, timeout: 20000, maximumAge: 60000 }
   );
 }
@@ -2041,6 +2068,7 @@ async function enviarAoBanco(pdfBlob){
     relatarEnvio("Gravando no banco de dados…");
     const { error } = await sb.rpc("registrar_lv", { p: montarPayload(pdfPath, caminho) });
     if (error) throw error;
+    if (S.h.gpsPre) sb.rpc("gravar_gps_preenchimento", { p_lv: S.id, p_lat: S.h.gpsPre.lat, p_lon: S.h.gpsPre.lon, p_prec: S.h.gpsPre.prec, p_em: S.h.gpsPre.em }).then(() => {}, () => {});   // Rev. 10
     S.final.sync = { ok: true, em: new Date().toISOString() };
     if (!LOTE_ATIVO) ls.set(STORE_KEY, S);
     return { ok: true };

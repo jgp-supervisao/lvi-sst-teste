@@ -883,8 +883,8 @@ async function carregar(){
   if (nc.error || lv.error) { $("#status").textContent = amigavel(nc.error || lv.error); return; }
   await carregarTratativas();
   if (meu !== pedido) return;
-  // Rev. 10: mais recentes primeiro pela data de publicação (emissão); OBS seguem a publicação da LVI, na ordem dos itens
-  const pub = (x) => `${x.emissao || x.data || ""} ${x.concluida_em || x.enviada_em || ""} ${String(x.numero ?? "").padStart(6, "0")}`;
+  // Rev. 10: mais recentes primeiro pela data e hora da inspeção (as que aparecem no card); OBS seguem a sua LVI, na ordem dos itens
+  const pub = (x) => `${x.data || ""} ${String(x.hora || "").slice(0, 5)} ${x.concluida_em || x.enviada_em || ""} ${String(x.numero ?? "").padStart(6, "0")}`;   // data e hora mostradas no card
   lv.data.sort((p, q) => pub(q).localeCompare(pub(p)));
   const pubLv = new Map(lv.data.map((x) => [x.id, pub(x)]));
   nc.data.sort((p, q) => (pubLv.get(q.lv_id) || q.data || "").localeCompare(pubLv.get(p.lv_id) || p.data || "") || String(p.codigo).localeCompare(String(q.codigo), "pt-BR", { numeric: true }));
@@ -1162,6 +1162,20 @@ async function abrirRegistro(id, semHistorico){
   const cab = [["Data", `${brD(lv.data)}${lv.hora ? " " + esc(lv.hora) : ""}`], ["Projeto", esc(lv.projeto || "—")], ["Executora", esc(lv.executora || "—")], ["Atividade", esc(lv.atividade || "—")],
     ["Local", esc([lv.local, lv.km ? "km " + lv.km : "", lv.sentido ? "sentido " + lv.sentido : ""].filter(Boolean).join(" · ") || "—")], ["Encarregado", esc(lv.encarregado || "—")], ["Inspetor", esc(lv.inspetor || "—")],
     ["Emissão", `${brD(lv.emissao || lv.data)} · Rev. ${lv.revisao || 0}${lv.revisao ? " (corrigida em " + brD(lv.revisada_em) + ")" : ""}`]];
+  // Rev. 10: coordenada do registro (pelo km) para todos; local do preenchimento (GPS do aparelho) só para o admin
+  const f6 = (n) => Number(n).toFixed(6), gm = (la, lo) => `<a href="https://www.google.com/maps?q=${la},${lo}" target="_blank" rel="noopener">${f6(la)}, ${f6(lo)}</a>`;
+  if (lv.lat != null) cab.push(["Coordenada", `${gm(lv.lat, lv.lon)} <small style="color:var(--mut)">${lv.gps_fonte === "km" ? "(pelo km)" : lv.gps_fonte === "ponto" ? "(do local cadastrado)" : ""}</small>`]);
+  if (papel() === "admin" && !simulando()) {
+    try {
+      const { data: g } = await sb.from("lvs_gps").select("lat,lon,prec,capturado_em,origem").eq("lv_id", id).maybeSingle();
+      let t = "—";
+      if (g) {
+        const r = Math.PI / 180, d = lv.lat != null ? 2 * 6371 * Math.asin(Math.sqrt(Math.sin((lv.lat - g.lat) * r / 2) ** 2 + Math.cos(g.lat * r) * Math.cos(lv.lat * r) * Math.sin((lv.lon - g.lon) * r / 2) ** 2)) : null;
+        t = `${gm(g.lat, g.lon)}${g.prec ? ` (±${g.prec} m)` : ""}${d == null ? "" : d < 1 ? ` · a ${Math.round(d * 1000)} m do registro` : ` · a ${d.toFixed(d < 10 ? 1 : 0).replace(".", ",")} km do registro`}${String(g.origem || "").startsWith("migracao") ? " · coordenada antiga do registro" : ""}`;
+      }
+      cab.push(["📱 Preenchimento", `${t} <small style="color:var(--mut)">(só o administrador vê)</small>`]);
+    } catch {}
+  }
   let corpo = "";
   if (!ia) {
     const grupos = new Map();
