@@ -1423,6 +1423,14 @@ function abrirFinalizar(){
   const errs = validar(); const c = contagens();
   const sh = $("#sheet");
   if (S.final && !S.editando) { abrirConcluida(); return; }
+  if (semAlteracao()) {   // reaberta e nada mudou: não há o que concluir de novo
+    sh.innerHTML = `<h3>Nenhuma alteração</h3><p>A LV <b>${esc(S.final.codigo)}</b> foi reaberta, mas nada mudou desde a conclusão. Ela continua como está no banco, sem nova revisão e sem novo e-mail.</p>
+      <div class="actions"><button class="btn" id="mSairEd" type="button">Voltar ao painel</button><button class="btn sec" id="mFechar" type="button">Voltar ao preenchimento</button></div>`;
+    $("#modal").classList.add("open");
+    $("#mFechar").onclick = () => $("#modal").classList.remove("open");
+    $("#mSairEd").onclick = () => { S.editando = false; ls.set(STORE_KEY, S); location.href = "index.html"; };
+    return;
+  }
   mostrarFaltas = errs.length > 0; marcarSemResposta();
   sh.innerHTML = `<h3>Concluir LV</h3>
     <div class="counts"><div><b>${c.C}</b><span>C</span></div><div><b>${c.CI}</b><span>CI</span></div><div><b>${c.NC}</b><span>NC</span></div><div><b>${c.NA}</b><span>NA</span></div>${c.NI ? `<div><b>${c.NI}</b><span>NI</span></div>` : ""}<div class="pct"><b>${fmtPct(conformidade(c))}</b><span>Conform.</span></div></div>
@@ -1436,7 +1444,7 @@ function abrirFinalizar(){
         <button class="btn" id="mGerar" type="button">📤 Concluir e compartilhar PDF</button>
         <div style="display:flex;gap:8px"><button class="btn sec" id="mGerarPdf" type="button" style="flex:1">⬇ Concluir e baixar PDF</button><button class="btn sec" id="mGerarWord" type="button" style="flex:1">📄 Concluir e baixar Word</button></div>
         <button class="btn sec" id="mFechar" type="button">Voltar ao preenchimento</button>
-        <button class="btn sec" type="button" data-irinicio>Voltar ao painel (fica como rascunho)</button>
+        <button class="btn sec" type="button" data-irinicio>${vazio(S) ? "Voltar ao painel" : "Voltar ao painel (fica como rascunho)"}</button>
       </div><p class="hint" id="mMsg"></p>`}`;
   $("#modal").classList.add("open");
   $("#mFechar").onclick = () => $("#modal").classList.remove("open");
@@ -1480,7 +1488,7 @@ async function gerarECompartilhar(n, num, modo = "share"){
   try {
     const codigo = codigoLV(n, num);
     const _ant = S.final || JA_ENVIADO, _mudou = !!(_ant && S.alterado && S.alterado > (_ant.em || "")); const _rev = { emitida: _ant?.emitida || (_ant?.em ? new Date(_ant.em).toLocaleDateString("sv-SE") : hojeISO()), rev: (_ant?.rev || 0) + (_mudou ? 1 : 0), revisada: _mudou ? hojeISO() : _ant?.revisada };
-    S.final = { n, num, codigo, em: new Date().toISOString(), dono: S.final?.dono || PERFIL?.id, ..._rev }; S.editando = false; ls.set(STORE_KEY, S);
+    S.final = { n, num, codigo, em: new Date().toISOString(), dono: S.final?.dono || PERFIL?.id, ..._rev }; S.editando = false; S.final.dig = digitalLV(); ls.set(STORE_KEY, S);
     aplicarTrava();
     const blob = await gerarPDF(codigo);
     const nome = nomePdf(codigo);
@@ -1547,7 +1555,8 @@ async function novaLV(){
 /* ---------- rascunhos ---------- */
 function rascunhos(){ return ls.get(DRAFTS_KEY) || []; }
 // vazia = nada além do padrão (todas NA, sem textos nem fotos)
-function vazio(st){ if (st?.base) return false; return !st || (!Object.values(st.r || {}).some((r) => (r.v && r.v !== "NA") || r.desc?.trim() || r.sug?.trim() || r.fotos?.length || r.fotos2?.length) && !st.h.obs?.trim() && !st.h.atividade && !st.h.ponto && !st.h.km && !st.h.resp); }
+// Rev. 10: só conta como iniciada se o inspetor preencheu algo (km vindo sozinho do GPS não conta)
+function vazio(st){ if (st?.base) return false; return !st || (!Object.values(st.r || {}).some((r) => (r.v && r.v !== "NA") || r.desc?.trim() || r.sug?.trim() || r.fotos?.length || r.fotos2?.length) && !st.h.obs?.trim() && !st.h.atividade && !st.h.ponto && !(st.h.km && st.h.kmOrigem !== "gps") && !st.h.resp && !st.h.sentido); }
 function fotosDe(st){ return (st.verif || []).flatMap((v) => v.fotos || []).concat(fotosDeR(st)); }
 function fotosDeR(st){ return Object.values(st.r || {}).flatMap((r) => [...(r.fotos || []), ...(r.fotos2 || [])]); }
 function resumo(st){
@@ -1690,10 +1699,14 @@ function abrirConcluida(){
   $("#mWord").onclick = (e) => baixarWord(e.currentTarget);
   $("#mGerar").onclick = () => gerarECompartilhar(S.final.n, S.final.num);
 }
+// Rev. 10: impressão digital do conteúdo, para saber se houve alteração depois da conclusão
+function digitalLV(){ const t = JSON.stringify({ h: S.h, r: S.r, fora: S.fora || [], v: S.verif || null }); let x = 5381; for (let i = 0; i < t.length; i++) x = ((x << 5) + x + t.charCodeAt(i)) | 0; return String(x >>> 0); }
+function semAlteracao(){ return !!(S.final && S.editando && S.final.dig && S.final.dig === digitalLV()); }
 function podeReabrir(){ return !S.final?.sync?.ok || PERFIL?.papel === "admin" || !S.final.dono || S.final.dono === PERFIL?.id; }
 function reabrir(){
   if (!podeReabrir()) { alert("Esta LV é de outro inspetor. Só o autor ou o administrador podem alterá-la."); return; }
   if (!confirm(`Reabrir a LV ${S.final.codigo} para correção? Ela volta a ser rascunho e precisa ser concluída de novo. O código continua o mesmo.`)) return;
+  if (!S.final.dig) S.final.dig = digitalLV();   // conteúdo no momento da reabertura = o que está concluído
   S.editando = true; ls.set(STORE_KEY, S); location.reload();
 }
 
@@ -1741,6 +1754,8 @@ function aplicarPerfil(){
   if (!S.final && PERFIL.nome && S.h.inspetor !== PERFIL.nome) { S.h.inspetor = PERFIL.nome; el.value = PERFIL.nome; salvar(); }
   carregarListas();
   aplicarTrava();
+  // Rev. 10: LV reaberta (pelo Painel ou por "Reabrir"): guarda a impressão do conteúdo para reconhecer "nenhuma alteração"
+  if (S.final && S.editando && !S.final.dig) { S.final.dig = digitalLV(); ls.set(STORE_KEY, S); }
   if (new URLSearchParams(location.search).get("editar")) abrirParaEdicao(new URLSearchParams(location.search).get("editar"));
   else if (new URLSearchParams(location.search).get("lote")) abrirLote();
   else if (new URLSearchParams(location.search).get("reinspecao")) abrirReinspecao(new URLSearchParams(location.search).get("reinspecao"));

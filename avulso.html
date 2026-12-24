@@ -644,7 +644,8 @@ function novoEstado(){
 }
 let S = ls.get(STORE_KEY) || novoEstado();
 if (!Array.isArray(S.a)) S.a = [];
-function vaziaIA(st){ return !st || (!(st.a || []).length && !st.h.obs?.trim() && !st.h.atividade && !st.h.ponto && !st.h.km && !st.h.resp); }
+// Rev. 10: só conta como iniciado se algo foi preenchido (apontamento em branco e km vindo sozinho do GPS não contam)
+function vaziaIA(st){ return !st || (!(st.a || []).some((a) => (a.desc || "").trim() || (a.sug || "").trim() || a.tema || (a.fotos || []).length || a.grav) && !st.h.obs?.trim() && !st.h.atividade && !st.h.ponto && !(st.h.km && st.h.kmOrigem !== "gps") && !st.h.resp && !st.h.sentido); }
 function fotosIA(st){ return (st.a || []).flatMap((a) => a.fotos || []); }
 function rascunhosIA(){ return ls.get(DRAFTS_KEY) || []; }
 let FOTOS_A_APAGAR = [], AVISO_NOVA = "";
@@ -1010,6 +1011,16 @@ function codigoLV(n, num){ const [y,m,d] = S.h.data.split("-"); return `#${MODO_
 function abrirFinalizar(){
   const errs = validar(); const c = contagens();
   const sh = $("#sheet");
+  // Rev. 10: registro já enviado e sem nenhuma alteração desde então: não há o que finalizar de novo
+  if (S.final && (S.final.sync?.dig || S.final.dig) && (S.final.sync?.dig || S.final.dig) === digitalIA()) {
+    sh.innerHTML = `<h3>Nenhuma alteração</h3><p>O registro avulso <b>${esc(S.final.codigo)}</b> não mudou desde o envio. Ele continua como está no banco, sem nova revisão e sem novo e-mail.</p>
+      <div class="actions"><button class="btn sec" id="mBaixarSA" type="button">⬇ Baixar PDF</button><button class="btn" id="mSairEd" type="button">Voltar ao painel</button><button class="btn sec" id="mFechar" type="button">Voltar ao preenchimento</button></div>`;
+    $("#modal").classList.add("open");
+    $("#mFechar").onclick = () => $("#modal").classList.remove("open");
+    $("#mSairEd").onclick = () => { gravarLocal(); location.href = "index.html"; };
+    $("#mBaixarSA").onclick = async () => { try { const b = await gerarPDF(S.final.codigo); baixar(b, S.final.codigo + ".pdf"); } catch (e) { alert("Não foi possível gerar o PDF: " + e.message); } };
+    return;
+  }
   sh.innerHTML = `<h3>Finalizar inspeção</h3>
     <div class="counts"><div><b>${S.a.length}</b><span>Total</span></div>${GRAV.slice().reverse().map((g) => `<div><b>${c[g]}</b><span>${g}</span></div>`).join("")}</div>
     ${errs.length ? `<p><b>Antes de finalizar, complete:</b></p><ul class="errs">${errs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
@@ -1200,6 +1211,8 @@ function aplicarPerfil(){
   if (!S.final && PERFIL.nome && S.h.inspetor !== PERFIL.nome) { S.h.inspetor = PERFIL.nome; el.value = PERFIL.nome; salvar(); }
   carregarListas();
   mostrarSituacao();
+  // Rev. 10: registro aberto do banco e já enviado: guarda a impressão do conteúdo para reconhecer "nenhuma alteração"
+  if (S.final && S.final.sync?.ok && !S.final.sync.dig && !S.final.dig) { S.final.dig = digitalIA(); S.final.sync.dig = S.final.dig; ls.set(STORE_KEY, S); }
   const ed = new URLSearchParams(location.search).get("editar");
   if (ed) abrirParaEdicao(ed); else sincronizarPendente();
 }

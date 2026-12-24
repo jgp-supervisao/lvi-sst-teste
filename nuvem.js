@@ -56,8 +56,8 @@
   function vazio(tipo, st) {
     if (!st || !st.h) return true;
     if (tipo === "LV" && st.base) return false;   // reinspeção
-    const cab = (st.h.obs || "").trim() || st.h.atividade || st.h.ponto || st.h.km || st.h.resp;
-    if (tipo === "IA") return !cab && !(st.a || []).length;
+    const cab = (st.h.obs || "").trim() || st.h.atividade || st.h.ponto || (st.h.km && st.h.kmOrigem !== "gps") || st.h.resp || st.h.sentido;   // Rev. 10
+    if (tipo === "IA") return !cab && !(st.a || []).some((a) => (a.desc || "").trim() || (a.sug || "").trim() || a.tema || (a.fotos || []).length || a.grav);
     return !cab && !Object.values(st.r || {}).some((r) => (r.v && r.v !== "NA") || (r.desc || "").trim() || (r.sug || "").trim() || (r.fotos || []).length || (r.fotos2 || []).length);
   }
   function fotosDe(tipo, st) {

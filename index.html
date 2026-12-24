@@ -139,6 +139,19 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .pedidos b{flex:1}
 .ult{font-size:13px;background:#f6f7f9;border-radius:8px;padding:6px 9px;margin-top:6px;color:#333}
 .ult b{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--mut);margin-right:4px}
+.regov{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
+.regov .rtop{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
+.regov .rtop b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.regov .rtop button{font:inherit;font-size:13px;background:transparent;color:#fff;border:1px solid #666;border-radius:14px;padding:4px 11px;cursor:pointer}
+.regov .ro{position:sticky;top:46px;z-index:1;background:#e7ecfb;color:#1e3a8a;padding:9px 14px;display:flex;align-items:center;gap:10px;font-size:13px}
+.regov .ro span{flex:1}.regov .wrap{max-width:900px;margin:0 auto;padding:10px 12px 40px}
+.regov .kv{display:grid;grid-template-columns:max-content 1fr;gap:3px 12px;font-size:14px}.regov .kv i{font-style:normal;color:var(--mut)}
+.regov .q{display:flex;justify-content:space-between;gap:10px;border-top:1px solid var(--line);padding:7px 0;font-size:14px}
+.regov .pil{flex:none;font-weight:700;font-size:12px;border-radius:5px;padding:2px 8px;height:fit-content}
+.regov .pil.C{background:#e3f4e8;color:#1b7f3b}.regov .pil.NC{background:#c62828;color:#fff}.regov .pil.NA{background:#ececee;color:#6e6e73}.regov .pil.CI{background:#fff1cc;color:#8a5a00}.regov .pil.NI{background:#e7ecfb;color:#3b5bdb}
+.regov .det{font-size:13px;color:#333;background:#f7f7f9;border-radius:8px;padding:8px 10px;margin:4px 0 8px}
+.regov .ths{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}.regov .ths img{width:96px;height:72px;object-fit:cover;border-radius:6px;border:1px solid var(--line);cursor:zoom-in}
+.item.lv[data-reg],.item[data-ncid]{cursor:pointer}
 .modal{position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:60;display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto}
 .mbox{background:#fff;border-radius:12px;width:100%;max-width:640px;padding:16px 16px 18px;box-shadow:0 8px 30px rgba(0,0,0,.25);margin:auto 0}
 .mbox h3{font-size:15px;margin:0 0 4px;word-break:break-all}
@@ -703,8 +716,8 @@ const RASC = {
 };
 function rascVazio(tipo, st){
   if (!st || !st.h) return true;
-  const cab = st.h.obs?.trim() || st.h.atividade || st.h.ponto || st.h.km || st.h.resp;
-  if (tipo === "IA") return !cab && !(st.a || []).length;
+  const cab = st.h.obs?.trim() || st.h.atividade || st.h.ponto || (st.h.km && st.h.kmOrigem !== "gps") || st.h.resp || st.h.sentido;   // Rev. 10
+  if (tipo === "IA") return !cab && !(st.a || []).some((a) => (a.desc || "").trim() || (a.sug || "").trim() || a.tema || (a.fotos || []).length || a.grav);
   return !cab && !Object.values(st.r || {}).some((r) => (r.v && r.v !== "NA") || r.desc?.trim() || r.sug?.trim() || r.fotos?.length || r.fotos2?.length);
 }
 const rascVelho = (st) => st.alterado && Date.parse(st.alterado) < Date.now() - RASC_DIAS * 864e5;
@@ -1083,7 +1096,7 @@ function cabecalho(x){
 function cartaoInsp(x){
   const admin = papel() === "admin", meu = x.usuario_id === PERFIL.id && papel() === "inspetor";
   const desv = DADOS.nc.filter((n) => n.lv_id === x.id), ab = desv.filter(aberto).length;
-  return `<div class="item lv${INSP_SEL === x.id ? " sel" : ""}">
+  return `<div class="item lv${INSP_SEL === x.id ? " sel" : ""}" data-reg="${esc(x.id)}" title="Toque para ver o registro">
     <div class="l1">${LOTE ? `<input type="checkbox" class="selq" data-sel="${esc(x.id)}"${LOTE.has(x.id) ? " checked" : ""} aria-label="Selecionar">` : ""}<span class="cod">${esc(x.codigo)}</span>${x.tipo === "IA"
       ? `<span class="tag">Registro avulso</span><span class="tag NC">${x.qtd_nc} OBS</span>${x.qtd_ci ? `<span class="tag RA">${x.qtd_ci} registro${x.qtd_ci === 1 ? "" : "s"} de ação</span>` : ""}`
       : `<span class="tag">${x.importada ? "LV · versão antiga" : "LV"}</span><span class="tag">${x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%"}</span><span class="tag NC">NC ${x.qtd_nc}</span><span class="tag CI">CI ${x.qtd_ci}</span><span class="tag">C ${x.qtd_c} · NA ${x.qtd_na}</span>`}</div>
@@ -1101,12 +1114,63 @@ function cartaoInsp(x){
     </div>
   </div>`;
 }
+/* ---------- Rev. 10: registro aberto só para leitura (toque no card) ---------- */
+async function abrirRegistro(id, semHistorico){
+  let ov = document.querySelector(".regov"); if (ov) ov.remove();
+  ov = document.createElement("div"); ov.className = "regov";
+  ov.innerHTML = `<div class="rtop"><button type="button" data-regfechar>‹ Voltar</button><b>Carregando…</b></div><div class="wrap"><div class="card">Carregando o registro…</div></div>`;
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  if (!semHistorico) history.pushState({ reg: id }, "", location.href);
+  const { data: lv, error } = await sb.from("lvs").select("*").eq("id", id).maybeSingle();
+  if (error || !lv) { ov.querySelector(".wrap").innerHTML = `<div class="card">Não foi possível abrir o registro${error ? ": " + esc(error.message) : "."}</div>`; return; }
+  const ia = lv.tipo === "IA", ncs = DADOS.nc.filter((n) => n.lv_id === id);
+  const pode = !lv.importada && !simulando() && (papel() === "admin" || (papel() === "inspetor" && lv.usuario_id === PERFIL.id));
+  const brD = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
+  const fotos = (l) => (l || []).length ? `<div class="ths">${l.map((p) => `<img data-foto="${esc(p)}" alt="foto">`).join("")}</div>` : "";
+  const cab = [["Data", `${brD(lv.data)}${lv.hora ? " " + esc(lv.hora) : ""}`], ["Projeto", esc(lv.projeto || "—")], ["Executora", esc(lv.executora || "—")], ["Atividade", esc(lv.atividade || "—")],
+    ["Local", esc([lv.local, lv.km ? "km " + lv.km : "", lv.sentido ? "sentido " + lv.sentido : ""].filter(Boolean).join(" · ") || "—")], ["Encarregado", esc(lv.encarregado || "—")], ["Inspetor", esc(lv.inspetor || "—")],
+    ["Emissão", `${brD(lv.emissao || lv.data)} · Rev. ${lv.revisao || 0}${lv.revisao ? " (corrigida em " + brD(lv.revisada_em) + ")" : ""}`]];
+  let corpo = "";
+  if (!ia) {
+    const grupos = new Map();
+    for (const r of lv.respostas || []) { const k = r.grupo_num || 0; if (!grupos.has(k)) grupos.set(k, { nome: r.grupo, itens: [] }); grupos.get(k).itens.push(r); }
+    corpo = `<div class="card"><b>Resultado</b><div class="kv" style="margin-top:6px"><i>Conformidade</i><span>${lv.conformidade == null ? "—" : String(lv.conformidade).replace(".", ",") + "%"} · C ${lv.qtd_c} · CI ${lv.qtd_ci} · NC ${lv.qtd_nc} · NA ${lv.qtd_na}</span></div></div>`
+      + [...grupos.entries()].sort((a, b) => a[0] - b[0]).map(([n, g]) => {
+        const cg = {}; g.itens.forEach((i) => { cg[i.resposta] = (cg[i.resposta] || 0) + 1; });
+        return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}. ${esc(g.nome || "")}</b><small style="color:var(--mut)">${Object.entries(cg).map(([k, v]) => k + " " + v).join(" · ")}</small></div>
+          ${g.itens.map((i) => `<div class="q"><span>${esc(i.item)} ${esc(i.pergunta || "")}</span><span class="pil ${esc(i.resposta)}">${esc(i.resposta)}</span></div>
+            ${i.resposta === "NC" || i.resposta === "CI" ? `<div class="det">${i.descricao ? `<b>Descrição:</b> ${esc(i.descricao)}<br>` : ""}${i.sugestao ? `<b>Sugestão de correção:</b> ${esc(i.sugestao)}<br>` : ""}${i.acoes ? `<b>Ações corretivas:</b> ${esc(i.acoes)}<br>` : ""}${i.gravidade ? `<b>Gravidade:</b> ${esc(i.gravidade)}` : ""}${i.prazo_dias != null ? ` · <b>Prazo:</b> ${esc(i.prazo_dias)} dia(s)` : ""}${fotos(i.fotos)}${fotos(i.fotos_correcao)}</div>` : ""}`).join("")}</div>`;
+      }).join("");
+  } else {
+    corpo = ncs.length ? ncs.map((n) => `<div class="card" data-ncid="${n.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.codigo)}</b><span class="pil ${n.tipo === "NC" ? "NC" : "CI"}">${n.tipo === "RA" ? "Registro de ação" : "OBS"}</span></div>
+      <div style="color:var(--mut);font-size:13px">${esc(n.grupo || "")}${n.status ? " · " + esc(n.status) : ""}${n.prazo_limite ? " · prazo " + brD(n.prazo_limite) : ""}</div>
+      <div class="det"><b>Descrição:</b> ${esc(n.descricao || "—")}${n.sugestao ? `<br><b>Recomendação:</b> ${esc(n.sugestao)}` : ""}${fotos(n.fotos)}</div></div>`).join("") : `<div class="card">Registro sem apontamentos.</div>`;
+  }
+  ov.innerHTML = `<div class="rtop"><button type="button" data-regfechar>‹ Voltar</button><b>${esc(lv.codigo)}</b></div>
+    <div class="ro"><span>👁 <b>Somente leitura</b> · ${esc(lv.codigo)} · Rev. ${lv.revisao || 0} · no banco</span>${pode ? `<button class="btn sm" type="button" data-regeditar>✏ Editar</button>` : ""}</div>
+    <div class="wrap">
+      <div class="row" style="display:flex;gap:6px;margin-bottom:10px">${lv.pdf_path ? `<button class="btn sec sm" type="button" data-pdf="${esc(lv.pdf_path)}" style="flex:1">⬇ PDF</button>` : ""}${!lv.importada ? `<button class="btn sec sm" type="button" data-word="${esc(lv.id)}" style="flex:1">📄 Word</button>` : ""}${lv.lat != null ? `<a class="btn sec sm" target="_blank" rel="noopener" href="https://www.google.com/maps?q=${lv.lat},${lv.lon}" style="flex:1;text-align:center">🗺 Mapa</a>` : ""}${!ia && ncs.length ? `<button class="btn sec sm" type="button" data-verdesv="${esc(lv.id)}" style="flex:1">OBS (${ncs.filter(aberto).length} em aberto)</button>` : ""}</div>
+      <div class="card"><b>Cabeçalho</b><div class="kv" style="margin-top:6px">${cab.map(([a, b]) => `<i>${a}</i><span>${b}</span>`).join("")}</div>${lv.obs ? `<div class="det" style="margin-top:8px"><b>Observações:</b> ${esc(lv.obs)}</div>` : ""}</div>
+      ${corpo}
+    </div>`;
+  ov.querySelectorAll("img[data-foto]").forEach(async (im) => { try { im.src = await urlAssinada(im.dataset.foto); im.onclick = () => window.open(im.src, "_blank"); } catch {} });
+  const ed = ov.querySelector("[data-regeditar]");
+  if (ed) ed.onclick = () => { if (confirm(`Reabrir ${lv.codigo} para correção? Ao concluir de novo, sai uma nova revisão do documento (e o e-mail da revisão).`)) location.href = `${ia ? "avulso.html" : "lv.html"}?editar=${encodeURIComponent(lv.id)}`; };
+}
+function fecharRegistro(){ const ov = document.querySelector(".regov"); if (ov) { ov.remove(); document.body.style.overflow = ""; } }
+addEventListener("popstate", () => fecharRegistro());
+document.addEventListener("click", (e) => {
+  if (e.target.closest("[data-regfechar]")) { history.state?.reg ? history.back() : fecharRegistro(); return; }
+  if (e.target.closest("button,a,input,select,label,img,[data-trat]")) return;
+  const nc = e.target.closest("[data-ncid]"); if (nc) { abrirTratativa(Number(nc.dataset.ncid)); return; }
+  const rg = e.target.closest("[data-reg]"); if (rg && !LOTE) { abrirRegistro(rg.dataset.reg); }
+});
 function cartaoNC(x){
   const admin = papel() === "admin";
   const prazo = x.tipo === "NC" && x.prazo_limite ? `<span class="tag${vencida(x) ? " venc" : ""}">${vencida(x) ? "Vencido · " : "Prazo "}${dataBR(x.prazo_limite)}</span>` : "";
   const nf = (x.fotos?.length || 0) + (x.fotos_correcao?.length || 0);
   const verif = (TRAT?.get?.(x.id) || []).filter((t) => t.tipo === "verificacao").slice(-1)[0];
-  return `<div class="item${x.tipo === "CI" ? " ci" : x.tipo === "RA" ? " ra" : ""}">
+  return `<div class="item${x.tipo === "CI" ? " ci" : x.tipo === "RA" ? " ra" : ""}" data-ncid="${x.id}" title="Toque para ver a OBS">
     <div class="l1"><span class="cod">${esc(x.codigo)}</span><span class="tag ${x.tipo}">${x.tipo === "RA" ? "Registro de ação" : x.tipo}</span>${x.reincidente_de ? `<span class="tag venc">Reincidente</span>` : ""}${verif ? `<span class="tag ver">🔎 Verificada em campo ${dataBR(String(verif.criado_em).slice(0, 10))}: ${esc({ regularizada: "regularizada", persiste: "persiste", parcial: "parcial" }[verif.situacao] || "")}</span>` : ""}${x.gravidade ? `<span class="tag ${esc(x.gravidade)}">${esc(x.gravidade)}</span>` : ""}${prazo}<span class="tag ${esc(x.status)}">${esc(x.status)}</span></div>
     <div class="meta">${PERTO && x._dist != null ? `<b>📍 a ${Math.round(x._dist)} m</b> · ` : ""}${cabecalho(x)}</div>
     <div class="perg">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo)}` : `${esc(x.item)} · ${esc(x.grupo)} — ${esc(x.pergunta)}`}</div>
@@ -1469,7 +1533,7 @@ document.addEventListener("click", async (e) => {
   if (tr) { abrirTratativa(Number(tr.dataset.trat)); return; }
   if (e.target.id === "verPedidos") { INSP_SEL = null; $("#fStatus").value = "__pedidos"; irPara("obs"); return; }
   const vd = e.target.closest("[data-verdesv]");
-  if (vd) { INSP_SEL = vd.dataset.verdesv; $("#fStatus").value = ""; irPara("obs"); return; }
+  if (vd) { fecharRegistro(); INSP_SEL = vd.dataset.verdesv; $("#fStatus").value = ""; irPara("obs"); return; }
   const pdf = e.target.closest("[data-pdf]");
   if (pdf) { const w = window.open("", "_blank"); try { const u = await urlAssinada(pdf.dataset.pdf); if (w) w.location = u; else location.href = u; } catch (er) { if (w) w.close(); alert("Não foi possível abrir o PDF: " + er.message); } return; }
   const ap = e.target.closest("[data-apagar]");
