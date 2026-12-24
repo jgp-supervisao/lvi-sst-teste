@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://fvmidzcpdtjzddmwwrox.supabase.co https://cdn.jsdelivr.net https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://fvmidzcpdtjzddmwwrox.supabase.co wss://fvmidzcpdtjzddmwwrox.supabase.co https://cdn.jsdelivr.net data: blob:; font-src 'self' data:; frame-src 'self' blob: https://fvmidzcpdtjzddmwwrox.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1d1f">
 <title>[TESTE] Inspeção Aberta · SP-123</title>
@@ -164,7 +165,7 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
 <script src="eixo.js"></script>
 <script src="kmpicker.js"></script>
 <script src="word.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 
 <script>/** @license
  *
@@ -1018,7 +1019,7 @@ function abrirFinalizar(){
     $("#modal").classList.add("open");
     $("#mFechar").onclick = () => $("#modal").classList.remove("open");
     $("#mSairEd").onclick = () => { gravarLocal(); location.href = "index.html"; };
-    $("#mBaixarSA").onclick = async () => { try { const b = await gerarPDF(S.final.codigo); baixar(b, S.final.codigo + ".pdf"); } catch (e) { alert("Não foi possível gerar o PDF: " + e.message); } };
+    $("#mBaixarSA").onclick = async () => { try { const b = await gerarPDF(S.final.codigo); baixar(b, S.final.codigo + ".pdf"); } catch (e) { alert("Não foi possível gerar o PDF: " + amigavel(e)); } };
     return;
   }
   sh.innerHTML = `<h3>Finalizar inspeção</h3>
@@ -1116,7 +1117,7 @@ async function gerarECompartilhar(n, num, modo = "share"){
     }
     const fe = $("#mFechar"); if (fe) { fe.textContent = "Voltar ao painel"; fe.onclick = voltarPainel; acts.appendChild(fe); }
   } catch (e) {
-    msg.textContent = "Erro ao gerar o PDF: " + (e.message || e);
+    msg.textContent = "Erro ao gerar o PDF: " + (amigavel(e));
   } finally { btn.disabled = false; ["#mGerarPdf", "#mGerarWord"].forEach((s) => { const b = $(s); if (b) b.disabled = false; }); }
 }
 function baixar(blob, nome){
@@ -1222,7 +1223,7 @@ $("#loginForm").addEventListener("submit", async (e) => {
   const btn = $("#lBtn"); btn.disabled = true; $("#lMsg").textContent = "Entrando…";
   const { data, error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
   btn.disabled = false;
-  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + error.message; return; }
+  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + amigavel(error); return; }
   $("#lSenha").value = "";
   await carregarPerfil(data.user);
 });
@@ -1279,7 +1280,8 @@ function msgErro(e){
   if (/row-level security|permission denied|not authorized|unauthorized/i.test(m)) return "seu usuário não tem permissão para enviar (confira o papel no cadastro).";
   if (/failed to fetch|network|load failed|aborted|timeout/i.test(m)) return navigator.onLine ? "o envio foi interrompido (a conexão caiu no meio do envio)." : "sem internet. Será enviada quando a conexão voltar.";
   if (/jwt|session/i.test(m)) return "a sessão expirou. Saia e entre de novo.";
-  return m;
+  window.Nuvem?.registrarErro?.(m, [e?.code, e?.details, e?.hint].filter(Boolean).join("\n"));   // Rev. 10: detalhe técnico vai para o registro
+  return "não foi possível concluir o envio. O detalhe foi registrado para correção.";
 }
 let enviando = false;
 // Rev. 9: andamento do envio (fotos, PDF, banco) e novas tentativas automáticas quando a conexão cai no meio
@@ -1387,7 +1389,7 @@ async function abrirParaEdicao(id){
     ls.set(STORE_KEY, S);
     limparUrl(); location.reload();
   } catch (e) {
-    alert("Não foi possível abrir para edição: " + (e.message || e));
+    alert("Não foi possível abrir para edição: " + (amigavel(e)));
     limparUrl(); $("#saved").textContent = "";
   }
 }
@@ -1411,7 +1413,7 @@ async function baixarWord(btn){
   if (!S.final) return;
   const txt = btn?.textContent; if (btn) { btn.disabled = true; btn.textContent = "Gerando Word…"; }
   try { const blob = await LVWord.gerar(await dadosWord(S.final.codigo)); baixar(blob, S.final.codigo.replace(/^#/, "") + ".docx"); }
-  catch (e) { alert("Não foi possível gerar o Word: " + (e.message || e)); }
+  catch (e) { alert("Não foi possível gerar o Word: " + (amigavel(e))); }
   finally { if (btn) { btn.disabled = false; btn.textContent = txt; } }
 }
 

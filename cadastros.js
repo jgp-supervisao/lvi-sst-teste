@@ -156,25 +156,25 @@
       const bt = OV.querySelector("#cfSalvar"); bt.disabled = true; msg("");
       const { error } = novo ? await OPT.sb.from("listas_formulario").insert(reg) : await OPT.sb.from("listas_formulario").update(reg).eq("id", x.id);
       bt.disabled = false;
-      if (error) { msg(/duplicate|unique/i.test(error.message) ? "Já existe um item com este nome (se estiver desativado, abra-o e use Reativar)." : "Não foi possível salvar: " + error.message); return; }
+      if (error) { msg(/duplicate|unique/i.test(error.message) ? "Já existe um item com este nome (se estiver desativado, abra-o e use Reativar)." : "Não foi possível salvar: " + amigavel(error)); return; }
       if (ABA === "responsavel") {
         let id = x.id;
         if (novo) { const { data: q } = await OPT.sb.from("listas_formulario").select("id,tipo,nome").eq("tipo", "responsavel").eq("nome", nome); id = (q || [])[0]?.id; }
         if (id != null) {
           const r2 = email ? await OPT.sb.from("listas_email").upsert({ lista_id: id, email, atualizado_em: new Date().toISOString() }) : EMAILS.has(id) ? await OPT.sb.from("listas_email").delete().eq("lista_id", id) : { error: null };
-          if (r2.error) { msg("O cadastro foi salvo, mas o e-mail não: " + r2.error.message); bt.disabled = false; return; }
+          if (r2.error) { msg("O cadastro foi salvo, mas o e-mail não: " + r2.amigavel(error)); bt.disabled = false; return; }
         }
       }
       await voltar();
     });
     const at = OV.querySelector("#cfAtivo");
-    if (at) at.addEventListener("click", async () => { const { error } = await OPT.sb.from("listas_formulario").update({ ativo: !x.ativo }).eq("id", x.id); if (error) msg(error.message); else voltar(); });
+    if (at) at.addEventListener("click", async () => { const { error } = await OPT.sb.from("listas_formulario").update({ ativo: !x.ativo }).eq("id", x.id); if (error) msg(amigavel(error)); else voltar(); });
     const dl = OV.querySelector("#cfDel");
-    if (dl) dl.addEventListener("click", async () => { if (!confirm(`Apagar “${x.nome}” do cadastro? As inspeções já feitas não mudam.`)) return; const { error } = await OPT.sb.from("listas_formulario").delete().eq("id", x.id); if (error) msg(error.message); else voltar(); });
+    if (dl) dl.addEventListener("click", async () => { if (!confirm(`Apagar “${x.nome}” do cadastro? As inspeções já feitas não mudam.`)) return; const { error } = await OPT.sb.from("listas_formulario").delete().eq("id", x.id); if (error) msg(amigavel(error)); else voltar(); });
   }
   async function voltar() {
     OV.querySelector(".cadh h3").textContent = "Cadastros"; MAPA = null;
-    try { await carregar(); } catch (e) { OV.querySelector(".cadbody").innerHTML = `<div class="cadcard">Não foi possível carregar os cadastros: ${esc(e.message)}</div>`; return; }
+    try { await carregar(); } catch (e) { OV.querySelector(".cadbody").innerHTML = `<div class="cadcard">Não foi possível carregar os cadastros: ${esc(amigavel(e))}</div>`; return; }
     lista(); OPT.aoMudar && OPT.aoMudar(ROWS);
   }
   async function abrir(opt) {

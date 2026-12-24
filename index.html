@@ -2,6 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net; img-src 'self' data: blob: https://fvmidzcpdtjzddmwwrox.supabase.co https://cdn.jsdelivr.net https://tile.openstreetmap.org https://server.arcgisonline.com; connect-src 'self' https://fvmidzcpdtjzddmwwrox.supabase.co wss://fvmidzcpdtjzddmwwrox.supabase.co https://cdn.jsdelivr.net data: blob:; font-src 'self' data:; frame-src 'self' blob: https://fvmidzcpdtjzddmwwrox.supabase.co; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#1d1d1f">
 <title>[TESTE] Supervisão de SST · SP-123</title>
@@ -26,7 +27,7 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .btn{font:inherit;font-size:14px;border:0;border-radius:8px;padding:9px 14px;background:var(--ink);color:#fff;cursor:pointer;text-decoration:none;display:inline-block}
 .btn.sec{background:#fff;color:var(--ink);border:1px solid #cfcfd4}.btn.sm{font-size:13px;padding:6px 10px}
 /* indicadores */
-.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-bottom:12px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-bottom:12px}   /* Rev. 10: auto-fit estica os cards até a margem direita */
 .kpi{background:var(--card);border-radius:10px;padding:10px 12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .kpi b{display:block;font-size:24px;line-height:1.15;font-variant-numeric:tabular-nums}
 .kpi span{font-size:12px;color:var(--mut)}
@@ -83,7 +84,9 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .chip button{border:0;background:transparent;font-size:15px;line-height:1;cursor:pointer;color:inherit;padding:0 4px}
 .item{background:var(--card);border-radius:10px;padding:12px 14px;margin-bottom:8px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:4px solid var(--nc)}
 .item.ra{border-left-color:#3b5bdb}.tag.RA{background:#e5ebff;color:#2f4ac0}.tag.ver{background:#eef6ff;color:#1d4f91}
+.item.enc{background:#eaf6ec}.item.enc .cod{color:#1b6e2d}.regov .card.enc,.regov .det.enc{background:#eaf6ec}.regov .card.enc{border-left:4px solid #1b7f3b}.regov .card.enc>div:first-child>b{color:#1b6e2d}   /* Rev. 10: OBS encerrada em verde */
 .item.ci{border-left-color:#d99a00}.item.lv{border-left-color:var(--ink)}.item.sel{outline:2px solid #1e6fd0}
+.item.enc,.item.ci.enc,.item.ra.enc{border-left-color:#1b7f3b}   /* Rev. 10: encerrada = faixa verde; o tipo (NC/CI/registro de ação) fica na etiqueta à direita */
 .item .l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .item .cod{font-weight:700;font-size:14px;word-break:break-all;margin-right:auto}
 .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ececee;color:var(--mut);white-space:nowrap}
@@ -266,8 +269,21 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
 <div class="menuusr" id="menuUsr" hidden>
   <div class="who" id="muWho"></div>
   <button type="button" id="btnPrefs">⚙ Configurações</button>
+  <button type="button" id="btnEmails" hidden>✉ E-mails automáticos</button>
   <button type="button" id="btnTrocar">🔑 Trocar minha senha</button>
   <button type="button" id="btnSair">↩ Sair</button>
+</div>
+<div class="modal" id="emPainel" hidden>
+  <div class="mbox adm" role="dialog" aria-modal="true">
+    <button class="fechar" type="button" id="emFechar" aria-label="Fechar">×</button>
+      <h3>✉ E-mails automáticos</h3>
+      <span class="hint">Remetente: jgpsupervisaosp123@gmail.com. Registros de teste (#T…) vão só para os administradores. Inspetor e administrador editam as listas; só o administrador liga ou desliga o envio.</span>
+      <label id="emAtivoBox" style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="emAtivo" style="width:20px;height:20px"> <b>Envio automático ligado</b> <span class="hint">(desligado, nenhum registro real gera e-mail)</span></label>
+      <div id="emGrupos"></div>
+      <div class="row" style="gap:8px;align-items:center;margin-top:8px"><button class="btn sec" type="button" id="emTeste">✉ Enviar e-mail de teste para mim</button><span class="hint" id="emMsg"></span></div>
+      <h4 style="margin-top:16px">Últimos envios</h4><div id="emLog" class="hint">—</div>
+    
+  </div>
 </div>
 <div class="faixateste" id="faixaTeste" hidden>AMBIENTE DE TESTE · Rev. 10 · registros de teste, fora da numeração real · o Painel mostra só os testes</div>
 
@@ -367,16 +383,8 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
       <button type="button" data-aba="usuarios">👤 Usuários</button>
       <button type="button" data-aba="sug">💬 Sugestões</button>
       <button type="button" data-aba="excl">🗑 LVIs excluídas</button>
-      <button type="button" data-aba="emails">✉ E-mails</button>
     </nav>
-    <div class="abasec" data-aba="emails">
-      <h4>E-mails automáticos</h4>
-      <span class="hint">Remetente: jgpsupervisaosp123@gmail.com. Registros de teste (#T…) vão só para os administradores.</span>
-      <label style="display:flex;align-items:center;gap:8px;margin:10px 0"><input type="checkbox" id="emAtivo" style="width:20px;height:20px"> <b>Envio automático ligado</b> <span class="hint">(desligado, nenhum registro real gera e-mail)</span></label>
-      <div id="emGrupos"></div>
-      <div class="row" style="gap:8px;align-items:center;margin-top:8px"><button class="btn sec" type="button" id="emTeste">✉ Enviar e-mail de teste para mim</button><span class="hint" id="emMsg"></span></div>
-      <h4 style="margin-top:16px">Últimos envios</h4><div id="emLog" class="hint">—</div>
-    </div>
+
     <div class="abasec" data-aba="sim">
       <h4>Simular a visão de outro perfil</h4>
       <span class="hint">Mostra o site como ele aparece para cada perfil, para você conferir e anotar sugestões. É só visual: os dados não mudam e as ações de gravar ficam desativadas.</span>
@@ -476,7 +484,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
   </form>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js" integrity="sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p" crossorigin="anonymous"></script>
 <script src="nuvem.js"></script>
 <script src="eixo.js"></script>
 <script src="cadastros.js"></script>
@@ -533,6 +541,7 @@ function cabecalhoPerfil(){
     : papel() === "consulta" ? "Seu acesso é de consulta." : "";
   $("#acoes").hidden = soConsulta;
   $("#sideAdm").hidden = PERFIL.papel !== "admin";
+  $("#btnEmails").hidden = !["admin", "inspetor"].includes(PERFIL.papel);
   $("#side").hidden = false; $("#btnMenu").hidden = false; document.body.classList.add("temside");
   $("#fab").hidden = soConsulta;
   mostrarPag();
@@ -604,9 +613,12 @@ $("#loginForm").addEventListener("submit", async (e) => {
   $("#lBtn").disabled = true; $("#lMsg").textContent = "Entrando…";
   const { data, error } = await sb.auth.signInWithPassword({ email: $("#lEmail").value.trim(), password: $("#lSenha").value });
   $("#lBtn").disabled = false;
-  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + error.message; return; }
+  if (error) { $("#lMsg").textContent = /invalid login/i.test(error.message) ? "E-mail ou senha incorretos." : "Não foi possível entrar: " + amigavel(error); return; }
   $("#lSenha").value = ""; await entrar(data.user);
 });
+$("#btnEmails").addEventListener("click", () => { $("#menuUsr").hidden = true; $("#emPainel").hidden = false; document.body.style.overflow = "hidden"; $("#emMsg").textContent = ""; carregarEmailsAdm(); });
+$("#emFechar").addEventListener("click", () => { $("#emPainel").hidden = true; document.body.style.overflow = ""; });
+$("#emPainel").addEventListener("click", (e) => { if (e.target.id === "emPainel") { $("#emPainel").hidden = true; document.body.style.overflow = ""; } });
 $("#btnUser").addEventListener("click", (e) => { e.stopPropagation(); $("#menuUsr").hidden = !$("#menuUsr").hidden; });
 document.addEventListener("click", (e) => { if (!$("#menuUsr").hidden && !e.target.closest("#menuUsr")) $("#menuUsr").hidden = true; });
 $("#btnPrefs").addEventListener("click", () => {
@@ -634,7 +646,7 @@ $("#lEsqueci").addEventListener("click", async () => {
   $("#lMsg").textContent = "Enviando…";
   const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
   $("#lMsg").textContent = error && !/not authorized|rate limit/i.test(error.message)
-    ? "Não foi possível enviar: " + error.message
+    ? "Não foi possível enviar: " + amigavel(error)
     : "Se o e-mail estiver cadastrado, chegará uma mensagem com um link para criar a nova senha (veja também o spam). Se não chegar em alguns minutos, peça ao administrador uma senha provisória.";
 });
 $("#btnTrocar").addEventListener("click", () => { $("#menuUsr").hidden = true; if (!sb || !navigator.onLine) { alert("Para trocar a senha é preciso estar conectado à internet."); return; } mostrarSenha("troca"); });
@@ -647,7 +659,7 @@ $("#fSenha").addEventListener("submit", async (e) => {
   $("#sBtn").disabled = true; $("#sMsg").textContent = "Salvando…";
   const { error } = await sb.auth.updateUser({ password: a });
   $("#sBtn").disabled = false;
-  if (error) { $("#sMsg").textContent = /different|same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : "Não foi possível salvar: " + error.message; return; }
+  if (error) { $("#sMsg").textContent = /different|same/i.test(error.message) ? "A nova senha precisa ser diferente da atual." : "Não foi possível salvar: " + amigavel(error); return; }
   $("#boxSenha").hidden = true; history.replaceState(null, "", location.pathname);
   alert("Senha alterada. Use a nova senha nos próximos acessos.");
   const { data } = await sb.auth.getSession(); if (data.session && !PERFIL) await entrar(data.session.user);
@@ -856,7 +868,7 @@ async function carregar(){
     sb.from("lvs").select("id,data,tipo,projeto,executora,local,inspetor,atividade,teste").eq("teste", MODO_TESTE).limit(20000)
   ]);
   if (meu !== pedido) return; // chegou resposta de um filtro mais novo
-  if (nc.error || lv.error) { $("#status").textContent = "erro: " + (nc.error || lv.error).message; return; }
+  if (nc.error || lv.error) { $("#status").textContent = amigavel(nc.error || lv.error); return; }
   await carregarTratativas();
   if (meu !== pedido) return;
   DADOS = { nc: nc.data, lv: lv.data, hist: (hist.error ? nc.data : hist.data).filter((x) => x.tipo !== "RA"), lvAll: lvAll.error ? lv.data : lvAll.data }; carregadoEm = new Date();
@@ -1123,7 +1135,7 @@ async function abrirRegistro(id, semHistorico){
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
   if (!semHistorico) history.pushState({ reg: id }, "", location.href);
   const { data: lv, error } = await sb.from("lvs").select("*").eq("id", id).maybeSingle();
-  if (error || !lv) { ov.querySelector(".wrap").innerHTML = `<div class="card">Não foi possível abrir o registro${error ? ": " + esc(error.message) : "."}</div>`; return; }
+  if (error || !lv) { ov.querySelector(".wrap").innerHTML = `<div class="card">Não foi possível abrir o registro${error ? ": " + esc(amigavel(error)) : "."}</div>`; return; }
   const ia = lv.tipo === "IA", ncs = DADOS.nc.filter((n) => n.lv_id === id);
   const pode = !lv.importada && !simulando() && (papel() === "admin" || (papel() === "inspetor" && lv.usuario_id === PERFIL.id));
   const brD = (d) => d ? String(d).slice(0, 10).split("-").reverse().join("/") : "—";
@@ -1140,10 +1152,10 @@ async function abrirRegistro(id, semHistorico){
         const cg = {}; g.itens.forEach((i) => { cg[i.resposta] = (cg[i.resposta] || 0) + 1; });
         return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}. ${esc(g.nome || "")}</b><small style="color:var(--mut)">${Object.entries(cg).map(([k, v]) => k + " " + v).join(" · ")}</small></div>
           ${g.itens.map((i) => `<div class="q"><span>${esc(i.item)} ${esc(i.pergunta || "")}</span><span class="pil ${esc(i.resposta)}">${esc(i.resposta)}</span></div>
-            ${i.resposta === "NC" || i.resposta === "CI" ? `<div class="det">${i.descricao ? `<b>Descrição:</b> ${esc(i.descricao)}<br>` : ""}${i.sugestao ? `<b>Sugestão de correção:</b> ${esc(i.sugestao)}<br>` : ""}${i.acoes ? `<b>Ações corretivas:</b> ${esc(i.acoes)}<br>` : ""}${i.gravidade ? `<b>Gravidade:</b> ${esc(i.gravidade)}` : ""}${i.prazo_dias != null ? ` · <b>Prazo:</b> ${esc(i.prazo_dias)} dia(s)` : ""}${fotos(i.fotos)}${fotos(i.fotos_correcao)}</div>` : ""}`).join("")}</div>`;
+            ${i.resposta === "NC" || i.resposta === "CI" ? `<div class="det${ncs.find((n) => n.item === i.item)?.status === "Encerrada" ? " enc" : ""}">${i.descricao ? `<b>Descrição:</b> ${esc(i.descricao)}<br>` : ""}${i.sugestao ? `<b>Sugestão de correção:</b> ${esc(i.sugestao)}<br>` : ""}${i.acoes ? `<b>Ações corretivas:</b> ${esc(i.acoes)}<br>` : ""}${i.gravidade ? `<b>Gravidade:</b> ${esc(i.gravidade)}` : ""}${i.prazo_dias != null ? ` · <b>Prazo:</b> ${esc(i.prazo_dias)} dia(s)` : ""}${fotos(i.fotos)}${fotos(i.fotos_correcao)}</div>` : ""}`).join("")}</div>`;
       }).join("");
   } else {
-    corpo = ncs.length ? ncs.map((n) => `<div class="card" data-ncid="${n.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.codigo)}</b><span class="pil ${n.tipo === "NC" ? "NC" : "CI"}">${n.tipo === "RA" ? "Registro de ação" : "OBS"}</span></div>
+    corpo = ncs.length ? ncs.map((n) => `<div class="card${n.status === "Encerrada" ? " enc" : ""}" data-ncid="${n.id}" style="cursor:pointer"><div style="display:flex;justify-content:space-between;gap:8px"><b>${esc(n.codigo)}</b><span class="pil ${n.tipo === "NC" ? "NC" : "CI"}">${n.tipo === "RA" ? "Registro de ação" : "OBS"}</span></div>
       <div style="color:var(--mut);font-size:13px">${esc(n.grupo || "")}${n.status ? " · " + esc(n.status) : ""}${n.prazo_limite ? " · prazo " + brD(n.prazo_limite) : ""}</div>
       <div class="det"><b>Descrição:</b> ${esc(n.descricao || "—")}${n.sugestao ? `<br><b>Recomendação:</b> ${esc(n.sugestao)}` : ""}${fotos(n.fotos)}</div></div>`).join("") : `<div class="card">Registro sem apontamentos.</div>`;
   }
@@ -1171,7 +1183,7 @@ function cartaoNC(x){
   const prazo = x.tipo === "NC" && x.prazo_limite ? `<span class="tag${vencida(x) ? " venc" : ""}">${vencida(x) ? "Vencido · " : "Prazo "}${dataBR(x.prazo_limite)}</span>` : "";
   const nf = (x.fotos?.length || 0) + (x.fotos_correcao?.length || 0);
   const verif = (TRAT?.get?.(x.id) || []).filter((t) => t.tipo === "verificacao").slice(-1)[0];
-  return `<div class="item${x.tipo === "CI" ? " ci" : x.tipo === "RA" ? " ra" : ""}" data-ncid="${x.id}" title="Toque para ver a OBS">
+  return `<div class="item${x.tipo === "CI" ? " ci" : x.tipo === "RA" ? " ra" : ""}${x.status === "Encerrada" ? " enc" : ""}" data-ncid="${x.id}" title="Toque para ver a OBS">
     <div class="l1"><span class="cod">${esc(x.codigo)}</span><span class="tag ${x.tipo}">${x.tipo === "RA" ? "Registro de ação" : x.tipo}</span>${x.reincidente_de ? `<span class="tag venc">Reincidente</span>` : ""}${verif ? `<span class="tag ver">🔎 Verificada em campo ${dataBR(String(verif.criado_em).slice(0, 10))}: ${esc({ regularizada: "regularizada", persiste: "persiste", parcial: "parcial" }[verif.situacao] || "")}</span>` : ""}${x.gravidade ? `<span class="tag ${esc(x.gravidade)}">${esc(x.gravidade)}</span>` : ""}${prazo}<span class="tag ${esc(x.status)}">${esc(x.status)}</span></div>
     <div class="meta">${PERTO && x._dist != null ? `<b>📍 a ${Math.round(x._dist)} m</b> · ` : ""}${cabecalho(x)}</div>
     <div class="perg">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo)}` : `${esc(x.item)} · ${esc(x.grupo)} — ${esc(x.pergunta)}`}</div>
@@ -1305,7 +1317,7 @@ async function prepararArquivo(f){
     return { blob, ext: "jpg", tipo: "image/jpeg" };
   } catch { return { blob: f, ext: (f.name.split(".").pop() || "jpg").toLowerCase(), tipo: f.type }; }
 }
-const msgErro = (er) => String(er?.message || er).replace(/^[A-Z_]+:\s*/, "");
+const msgErro = (er) => amigavel(er);   // Rev. 10: texto simples; detalhe vai para o registro de erros
 async function subirArqs(x){
   const paths = [];
   for (let i = 0; i < ARQS.length; i++) {
@@ -1423,7 +1435,7 @@ $("#loteBaixar").addEventListener("click", async () => {
     b.textContent = "Compactando…";
     baixarBlob(await z.generateAsync({ type: "blob" }), `Inspecoes_SST_${new Date().toISOString().slice(0, 10)}.zip`);
     if (falhas.length) alert("O arquivo foi baixado, mas alguns itens não entraram (veja o LEIA-ME.txt dentro do .zip):\n" + falhas.join("\n"));
-  } catch (er) { alert("Não foi possível montar o arquivo: " + (er.message || er)); }
+  } catch (er) { alert("Não foi possível montar o arquivo: " + (amigavel(er))); }
   finally { b.textContent = "Baixar .zip"; atualizarLote(); }
 });
 let AP_ID = null;
@@ -1433,7 +1445,7 @@ document.addEventListener("click", async (e) => {
   const w = e.target.closest("[data-word]");
   if (w) {
     const lv = DADOS.lv.find((r) => r.id === w.dataset.word); w.disabled = true; const t = w.textContent; w.textContent = "Gerando…";
-    try { baixarBlob(await wordDaLv(lv.id), nomeArq(lv.codigo) + ".docx"); } catch (er) { alert("Não foi possível gerar o Word: " + (er.message || er)); }
+    try { baixarBlob(await wordDaLv(lv.id), nomeArq(lv.codigo) + ".docx"); } catch (er) { alert("Não foi possível gerar o Word: " + (amigavel(er))); }
     finally { w.disabled = false; w.textContent = t; }
     return;
   }
@@ -1452,7 +1464,7 @@ $("#fApagar").addEventListener("submit", async (e) => {
   if (j.length < 10) { $("#apMsg").textContent = "Escreva a justificativa (mínimo de 10 caracteres)."; return; }
   $("#apOk").disabled = true; $("#apMsg").textContent = "Apagando…";
   const { data, error } = await sb.rpc("excluir_lv", { p_id: AP_ID, p_justificativa: j });
-  if (error) { $("#apMsg").textContent = "Não foi possível apagar: " + error.message; $("#apOk").disabled = false; return; }
+  if (error) { $("#apMsg").textContent = "Não foi possível apagar: " + amigavel(error); $("#apOk").disabled = false; return; }
   if (MODO_TESTE && papel() === "admin") { try { await removerPasta(AP_ID); } catch {} }
   $("#dlgApagar").close();
   alert(`LVI ${data.codigo} apagada.` + (MODO_TESTE ? "" : data.numero_reservado ? "\nO número dela não será reaproveitado (não era a última)." : "\nComo era a última LVI, o número volta a ficar livre."));
@@ -1461,7 +1473,7 @@ $("#fApagar").addEventListener("submit", async (e) => {
 async function carregarExcluidas(){
   const box = $("#exclLista"); box.innerHTML = `<p class="hint">Carregando…</p>`;
   const { data, error } = await sb.from("lvs_excluidas").select("id,codigo,data,inspetor,pdf_path,justificativa,reserva_numero,excluida_por_nome,excluida_em,observacoes").order("excluida_em", { ascending: false });
-  if (error) { box.innerHTML = `<p class="hint">Não foi possível carregar: ${esc(error.message)}</p>`; return; }
+  if (error) { box.innerHTML = `<p class="hint">Não foi possível carregar: ${esc(amigavel(error))}</p>`; return; }
   box.innerHTML = data.length ? data.map((x) => `<div class="excl"><span class="cod">${esc(x.codigo)}</span>
     <div class="hint">${dataBR(x.data)} · Inspetor: ${esc(x.inspetor || "—")} · ${(x.observacoes || []).length} OBS guardada${(x.observacoes || []).length === 1 ? "" : "s"}</div>
     <div class="j"><b>Justificativa:</b> ${esc(x.justificativa)}</div>
@@ -1472,8 +1484,8 @@ async function carregarExcluidas(){
 let MAPA = null, CAMADA = null, LEAFLET_OK = null;
 function carregarLeaflet(){
   if (!LEAFLET_OK) LEAFLET_OK = new Promise((ok, falha) => {
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAFLET + "leaflet.css"; document.head.appendChild(css);
-    const js = document.createElement("script"); js.src = LEAFLET + "leaflet.js"; js.onload = ok; js.onerror = () => { LEAFLET_OK = null; falha(); }; document.head.appendChild(js);
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAFLET + "leaflet.css"; comSRI(css, css.href); document.head.appendChild(css);
+    const js = document.createElement("script"); js.src = LEAFLET + "leaflet.js"; comSRI(js, js.src); js.onload = ok; js.onerror = () => { LEAFLET_OK = null; falha(); }; document.head.appendChild(js);
   });
   return LEAFLET_OK;
 }
@@ -1536,7 +1548,7 @@ document.addEventListener("click", async (e) => {
   const vd = e.target.closest("[data-verdesv]");
   if (vd) { fecharRegistro(); INSP_SEL = vd.dataset.verdesv; $("#fStatus").value = ""; irPara("obs"); return; }
   const pdf = e.target.closest("[data-pdf]");
-  if (pdf) { const w = window.open("", "_blank"); try { const u = await urlAssinada(pdf.dataset.pdf); if (w) w.location = u; else location.href = u; } catch (er) { if (w) w.close(); alert("Não foi possível abrir o PDF: " + er.message); } return; }
+  if (pdf) { const w = window.open("", "_blank"); try { const u = await urlAssinada(pdf.dataset.pdf); if (w) w.location = u; else location.href = u; } catch (er) { if (w) w.close(); alert("Não foi possível abrir o PDF: " + amigavel(er)); } return; }
   const ap = e.target.closest("[data-apagar]");
   if (ap) {
     if (bloqueioSim()) return;
@@ -1549,7 +1561,7 @@ document.addEventListener("click", async (e) => {
       const { error } = await sb.from("lvs").delete().eq("id", lv.id);
       if (error) throw error;
       await carregar();
-    } catch (er) { alert("Não foi possível apagar: " + er.message); ap.disabled = false; ap.textContent = "Apagar"; }
+    } catch (er) { alert("Não foi possível apagar: " + amigavel(er)); ap.disabled = false; ap.textContent = "Apagar"; }
     return;
   }
   const bf = e.target.closest("[data-fotos]");
@@ -1558,7 +1570,7 @@ document.addEventListener("click", async (e) => {
     bf.disabled = true; bf.textContent = "Carregando…";
     const paths = [...(x.fotos || []), ...(x.fotos_correcao || [])];
     const { data, error } = await sb.storage.from(BUCKET).createSignedUrls(paths, 3600);
-    if (error) { alert("Erro ao carregar fotos: " + error.message); bf.disabled = false; bf.textContent = "Ver fotos"; return; }
+    if (error) { alert("Erro ao carregar fotos: " + amigavel(error)); bf.disabled = false; bf.textContent = "Ver fotos"; return; }
     box.innerHTML = data.filter((d) => d.signedUrl).map((d, i) => /\.pdf$/i.test(d.path || paths[i] || "") ? `<a class="pdfa" href="${esc(d.signedUrl)}" target="_blank" rel="noopener">📎 Abrir PDF</a>` : `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener" title="${i < (x.fotos?.length || 0) ? "Foto da OBS" : "Foto da correção"}"><img src="${esc(d.signedUrl)}" alt=""></a>`).join("");
     bf.remove();
   }
@@ -1570,14 +1582,14 @@ $("#listaDesv").addEventListener("change", async (e) => {
   s.disabled = true;
   const { error } = await sb.from("nao_conformidades").update({ status: s.value, atualizada_em: new Date().toISOString() }).eq("id", id);
   s.disabled = false;
-  if (error) { alert("Não foi possível alterar: " + error.message); s.value = antes; return; }
+  if (error) { alert("Não foi possível alterar: " + amigavel(error)); s.value = antes; return; }
   x.status = s.value; render();
 });
 
 /* ---------- apagar testes (admin, modo teste) ---------- */
 $("#btnApagarTestes").addEventListener("click", async () => {
   const { data: lvs, error } = await sb.from("lvs").select("id,codigo").eq("teste", true);
-  if (error) { alert("Erro: " + error.message); return; }
+  if (error) { alert("Erro: " + amigavel(error)); return; }
   if (!lvs.length) { alert("Não há inspeções de teste no banco."); return; }
   if (!confirm(`Apagar DEFINITIVAMENTE as ${lvs.length} inspeções de teste (de todos os usuários e de qualquer data), com OBS, fotos e PDFs?\n\nAs inspeções reais não são afetadas.`)) return;
   const b = $("#btnApagarTestes"); b.disabled = true;
@@ -1591,7 +1603,7 @@ $("#btnApagarTestes").addEventListener("click", async () => {
     if (e2) throw e2;
     alert(`Pronto: ${lvs.length} inspeç${lvs.length === 1 ? "ão" : "ões"} de teste apagada${lvs.length === 1 ? "" : "s"}, com OBS, fotos e PDFs. Para limpar também os rascunhos de teste do aparelho, desligue o modo teste no fim desta página.`);
     await carregar();
-  } catch (er) { alert("Não foi possível apagar tudo: " + er.message + "\nTente de novo."); }
+  } catch (er) { alert("Não foi possível apagar tudo: " + amigavel(er) + "\nTente de novo."); }
   finally { b.disabled = false; b.textContent = "Apagar todos os testes"; }
 });
 
@@ -1603,7 +1615,7 @@ function abrirAdm(foco){
   $("#simEmpresa").innerHTML = emps.map((v) => `<option${v === SIM?.empresa ? " selected" : ""}>${esc(v)}</option>`).join("");
   $("#simPapel").value = SIM?.papel || ""; $("#simEmpBox").hidden = $("#simPapel").value !== "executora";
   $("#admPainel").hidden = false; document.body.style.overflow = "hidden";
-  carregarSugestoes(); carregarListasAdm(); carregarExcluidas(); carregarEmailsAdm();
+  carregarSugestoes(); carregarListasAdm(); carregarExcluidas();
   abaAdm(foco === "sug" ? "sug" : (() => { try { return sessionStorage.getItem("lvsst_aba_adm"); } catch { return null; } })() || "sim");
   if (foco === "sug") { const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" }; if (SIM?.papel && !$("#sugTela").value) $("#sugTela").value = "Tela inicial · visão " + rot[SIM.papel] + (SIM.papel === "executora" ? " (" + SIM.empresa + ")" : ""); setTimeout(() => $("#sugTexto").focus(), 50); }
 }
@@ -1614,12 +1626,13 @@ const EM_GRUPOS = [
 ];
 let EMAILS_ADM = [];
 async function carregarEmailsAdm(){
-  if (papel() !== "admin" || !$("#emGrupos")) return;
+  if (!["admin", "inspetor"].includes(papel()) || !$("#emGrupos")) return;
   const [{ data: l }, { data: cfg }, { data: lg }] = await Promise.all([
     sb.from("emails_copia").select("*").order("email"), sb.from("emails_config").select("*").eq("id", 1).maybeSingle(),
     sb.from("email_log").select("*").order("criado_em", { ascending: false }).limit(12)]);
   EMAILS_ADM = l || [];
-  $("#emAtivo").checked = !!cfg?.envio_ativo;
+  $("#emAtivo").checked = !!cfg?.envio_ativo; $("#emAtivo").disabled = papel() !== "admin";
+  $("#emAtivoBox").title = papel() === "admin" ? "" : "Só o administrador liga ou desliga o envio automático.";
   $("#emGrupos").innerHTML = EM_GRUPOS.map(([t, sub, cols]) => `<div style="border:1px solid var(--line,#e4e4e8);border-radius:10px;padding:10px 12px;margin-bottom:10px">
     <b>${t}</b><div class="hint" style="margin:2px 0 8px">${sub}</div><div class="row" style="gap:12px;align-items:flex-start">
     ${cols.map(([g, rot]) => `<div style="flex:1;min-width:220px"><div style="font-weight:700;font-size:13px;margin-bottom:4px">${rot}</div>
@@ -1639,7 +1652,7 @@ document.addEventListener("click", async (e) => {
     const g = add.dataset.emadd, em = $(`[data-emnovo="${g}"]`).value.trim().toLowerCase(), nome = $(`[data-emnome="${g}"]`).value.trim();
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)) { msg("E-mail inválido. Ex.: nome@empresa.com.br"); return; }
     const { error } = await sb.from("emails_copia").insert({ grupo: g, email: em, nome: nome || null });
-    if (error) { msg(/duplicate|unique/i.test(error.message) ? "Este e-mail já está nesta lista." : error.message); return; }
+    if (error) { msg(/duplicate|unique/i.test(error.message) ? "Este e-mail já está nesta lista." : amigavel(error)); return; }
   } else if (tog) {
     const x = EMAILS_ADM.find((r) => String(r.id) === tog.dataset.emtog);
     await sb.from("emails_copia").update({ ativo: !x.ativo }).eq("id", x.id);
@@ -1655,13 +1668,13 @@ document.addEventListener("change", async (e) => {
   const v = e.target.checked;
   if (v && !confirm("Ligar o envio automático? A partir de agora, LVIs, registros avulsos e respostas de OBS reais passam a gerar e-mails.")) { e.target.checked = false; return; }
   const { error } = await sb.from("emails_config").update({ envio_ativo: v }).eq("id", 1);
-  if (error) { e.target.checked = !v; $("#emMsg").textContent = error.message; }
+  if (error) { e.target.checked = !v; $("#emMsg").textContent = amigavel(error); }
 });
 document.addEventListener("click", async (e) => {
   if (!e.target.closest("#emTeste")) return;
   $("#emMsg").textContent = "Enviando…";
   const { error } = await sb.rpc("email_teste");
-  $("#emMsg").textContent = error ? "Não foi possível: " + error.message : "Pedido enviado. Confira sua caixa de entrada em alguns segundos.";
+  $("#emMsg").textContent = error ? "Não foi possível: " + amigavel(error) : "Pedido enviado. Confira sua caixa de entrada em alguns segundos.";
   setTimeout(carregarEmailsAdm, 8000);
 });
 function abaAdm(a){
@@ -1693,7 +1706,7 @@ document.addEventListener("click", (e) => {
 let SUGS = [];
 async function carregarSugestoes(){
   const { data, error } = await sb.from("sugestoes").select("*").order("criado_em", { ascending: false }).limit(500);
-  if (error) { $("#sugLista").innerHTML = `<p class="hint">Não foi possível carregar as sugestões: ${esc(error.message)}</p>`; return; }
+  if (error) { $("#sugLista").innerHTML = `<p class="hint">Não foi possível carregar as sugestões: ${esc(amigavel(error))}</p>`; return; }
   SUGS = data; listarSugestoes();
 }
 function listarSugestoes(){
@@ -1707,13 +1720,13 @@ $("#sugSalvar").addEventListener("click", async () => {
   $("#sugSalvar").disabled = true; $("#sugMsg").textContent = "Salvando…";
   const { error } = await sb.from("sugestoes").insert({ tela: $("#sugTela").value.trim() || null, texto, autor_nome: PERFIL.nome });
   $("#sugSalvar").disabled = false;
-  if (error) { $("#sugMsg").textContent = "Não foi possível salvar: " + error.message; return; }
+  if (error) { $("#sugMsg").textContent = "Não foi possível salvar: " + amigavel(error); return; }
   $("#sugTexto").value = ""; $("#sugMsg").textContent = "Sugestão salva."; carregarSugestoes();
 });
 $("#sugLista").addEventListener("click", async (e) => {
   const ok = e.target.closest("[data-sugok]"), del = e.target.closest("[data-sugdel]");
-  if (ok) { const x = SUGS.find((s) => s.id === Number(ok.dataset.sugok)); const { error } = await sb.from("sugestoes").update({ resolvida: !x.resolvida }).eq("id", x.id); if (error) alert(error.message); else carregarSugestoes(); }
-  if (del) { if (!confirm("Apagar esta sugestão?")) return; const { error } = await sb.from("sugestoes").delete().eq("id", Number(del.dataset.sugdel)); if (error) alert(error.message); else carregarSugestoes(); }
+  if (ok) { const x = SUGS.find((s) => s.id === Number(ok.dataset.sugok)); const { error } = await sb.from("sugestoes").update({ resolvida: !x.resolvida }).eq("id", x.id); if (error) alert(amigavel(error)); else carregarSugestoes(); }
+  if (del) { if (!confirm("Apagar esta sugestão?")) return; const { error } = await sb.from("sugestoes").delete().eq("id", Number(del.dataset.sugdel)); if (error) alert(amigavel(error)); else carregarSugestoes(); }
 });
 $("#sugCopiar").addEventListener("click", async () => {
   const p = SUGS.filter((x) => !x.resolvida);
@@ -1728,7 +1741,7 @@ let LISTAS = [];
 const LOTES = { L1: "Lote 1", L2: "Lote 2" };
 async function carregarListasAdm(){
   const { data, error } = await sb.from("listas_formulario").select("*").order("nome");
-  if (error) { $("#lsItens").innerHTML = `<p class="hint">Não foi possível carregar as listas: ${esc(error.message)}</p>`; return; }
+  if (error) { $("#lsItens").innerHTML = `<p class="hint">Não foi possível carregar as listas: ${esc(amigavel(error))}</p>`; return; }
   LISTAS = data; mostrarListasAdm();
 }
 function mostrarListasAdm(){
@@ -1762,14 +1775,14 @@ $("#lsAdd").addEventListener("click", async () => {
   $("#lsAdd").disabled = true; $("#lsMsg").textContent = "Incluindo…";
   const { error } = await sb.from("listas_formulario").insert(novo);
   $("#lsAdd").disabled = false;
-  if (error) { $("#lsMsg").textContent = /duplicate|unique/i.test(error.message) ? "Este item já existe na lista (se estiver desativado, use Reativar)." : "Não foi possível incluir: " + error.message; return; }
+  if (error) { $("#lsMsg").textContent = /duplicate|unique/i.test(error.message) ? "Este item já existe na lista (se estiver desativado, use Reativar)." : "Não foi possível incluir: " + amigavel(error); return; }
   $("#lsNome").value = ""; $("#lsLat").value = ""; $("#lsLon").value = ""; $("#lsMsg").textContent = `“${nome}” incluído.`;
   carregarListasAdm();
 });
 $("#lsItens").addEventListener("click", async (e) => {
   const at = e.target.closest("[data-lsat]"), del = e.target.closest("[data-lsdel]");
-  if (at) { const x = LISTAS.find((r) => r.id === Number(at.dataset.lsat)); const { error } = await sb.from("listas_formulario").update({ ativo: !x.ativo }).eq("id", x.id); if (error) alert(error.message); else carregarListasAdm(); }
-  if (del) { const x = LISTAS.find((r) => r.id === Number(del.dataset.lsdel)); if (!confirm(`Apagar “${x.nome}” da lista? As inspeções já feitas não mudam.`)) return; const { error } = await sb.from("listas_formulario").delete().eq("id", x.id); if (error) alert(error.message); else carregarListasAdm(); }
+  if (at) { const x = LISTAS.find((r) => r.id === Number(at.dataset.lsat)); const { error } = await sb.from("listas_formulario").update({ ativo: !x.ativo }).eq("id", x.id); if (error) alert(amigavel(error)); else carregarListasAdm(); }
+  if (del) { const x = LISTAS.find((r) => r.id === Number(del.dataset.lsdel)); if (!confirm(`Apagar “${x.nome}” da lista? As inspeções já feitas não mudam.`)) return; const { error } = await sb.from("listas_formulario").delete().eq("id", x.id); if (error) alert(amigavel(error)); else carregarListasAdm(); }
 });
 
 /* ---------- CSV ---------- */

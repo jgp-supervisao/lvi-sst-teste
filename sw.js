@@ -2,9 +2,9 @@
 // Páginas: busca primeiro na internet (para receber atualizações); sem sinal, usa a cópia guardada.
 // Biblioteca do banco (CDN): usa a cópia guardada e atualiza em segundo plano.
 // Os dados do banco (Supabase) nunca passam por aqui.
-const CACHE = "lvsst-teste-v10a";
+const CACHE = "lvsst-teste-v10b";
 const PAGINAS = ["./", "index.html", "lv.html", "avulso.html", "usuarios.html", "word.js", "nuvem.js", "prefs.js", "eixo.js", "kmpicker.js", "cadastros.js"];
-const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2";
+const CDN = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js";
 // bibliotecas usadas pelo Word, pelo .zip e pelo mapa (guardadas para funcionar também sem internet)
 const LIBS = ["https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js", "https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"];
 
@@ -40,7 +40,7 @@ self.addEventListener("fetch", (e) => {
     e.respondWith((async () => {
       const c = await caches.open(CACHE);
       const hit = await c.match(req);
-      const rede = fetch(req).then((r) => { if (r.ok || r.type === "opaque") c.put(req, r.clone()); return r; }).catch(() => null);
+      const rede = fetch(req).then((r) => { if (r.ok) c.put(req, r.clone());   // Rev. 10: só respostas CORS completas (a verificação SRI recusa as opacas) return r; }).catch(() => null);
       return hit || (await rede) || Response.error();
     })());
   }

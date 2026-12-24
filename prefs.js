@@ -1,3 +1,14 @@
+/* Rev. 10 · versões fixas das bibliotecas externas, com verificação de integridade (SRI) */
+/* Rev. 10 · o app não pode ser aberto dentro de outro site (proteção contra clickjacking) */
+if (window.top !== window.self) { try { window.top.location = window.self.location.href; } catch { document.documentElement.style.display = "none"; } }
+window.SRI = {
+"https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js": "sha384-8iyj9fdzaHyaEbnrpV+/XO7DfQDpyCLUCXjvf8ZUSCdo2V6Tl2aFEkgp+PKsaN+p",
+"https://cdn.jsdelivr.net/npm/docx@8.5.0/build/index.umd.js": "sha384-4xaIisuLEy2lo2HkB2C4rEf7v8jbTb2kuogX6TkuEt9feTWKBSFSOzsqNNbV+sKh",
+"https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js": "sha384-+mbV2IY1Zk/X1p/nWllGySJSUN8uMs+gUAN10Or95UBH0fpj6GfKgPmgC5EXieXG",
+"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js": "sha384-cxOPjt7s7Iz04uaHJceBmS+qpjv2JkIHNVcuOrM+YHwZOmJGBXI00mdUXEq65HTH",
+"https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css": "sha384-sHL9NAb7lN7rfvG5lfHpm643Xkcjzp4jFvuavGOndn6pjVqS6ny56CAt3nsEVT4H"
+};
+window.comSRI = (el, url) => { const h = window.SRI[url]; if (h) { el.integrity = h; el.crossOrigin = "anonymous"; } return el; };
 /* Rev. 9 · Configurações do usuário: aparência (claro / escuro / automático) e tamanho do texto.
    Ficam guardadas por usuário neste aparelho e valem em todas as telas do app. */
 (function () {

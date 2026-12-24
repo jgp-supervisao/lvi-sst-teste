@@ -76,8 +76,8 @@
   const LEAF = "https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/";
   let pr = null;
   function leaflet() { if (window.L) return Promise.resolve(); if (!pr) pr = new Promise((ok, falha) => {
-    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAF + "leaflet.css"; document.head.appendChild(css);
-    const js = document.createElement("script"); js.src = LEAF + "leaflet.js"; js.onload = ok; js.onerror = () => { pr = null; falha(); }; document.head.appendChild(js); }); return pr; }
+    const css = document.createElement("link"); css.rel = "stylesheet"; css.href = LEAF + "leaflet.css"; window.comSRI?.(css, css.href); document.head.appendChild(css);
+    const js = document.createElement("script"); js.src = LEAF + "leaflet.js"; window.comSRI?.(js, js.src); js.onload = ok; js.onerror = () => { pr = null; falha(); }; document.head.appendChild(js); }); return pr; }
   // Rev. 9 (v3c): fundo do mapa — Mapa (OpenStreetMap) ou Satélite (Esri World Imagery); a escolha fica guardada no aparelho
   function fundos(map) {
     const mapa = L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 19, attribution: "© OpenStreetMap" });

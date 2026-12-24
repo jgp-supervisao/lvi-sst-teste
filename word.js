@@ -6,7 +6,7 @@
   const carregados = {};
   function carregarScript(src) {
     if (!carregados[src]) carregados[src] = new Promise((ok, falha) => {
-      const s = document.createElement("script"); s.src = src; s.onload = ok;
+      const s = document.createElement("script"); s.src = src; window.comSRI?.(s, src); s.onload = ok;
       s.onerror = () => { delete carregados[src]; falha(new Error("Não foi possível carregar a biblioteca (" + src.split("/npm/")[1] + "). Verifique a internet.")); };
       document.head.appendChild(s);
     });
