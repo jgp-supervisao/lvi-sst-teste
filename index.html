@@ -849,7 +849,7 @@ async function carregar(){
   const de = $("#fDe").value || "2000-01-01", ate = $("#fAte").value || "2100-12-31";
   const [nc, lv, hist, lvAll] = await Promise.all([
     sb.from("vw_nao_conformidades").select("*").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo").limit(10000),
-    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,sentido,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
+    sb.from("lvs").select("id,tipo,importada,base_lv_id,codigo,data,hora,projeto,executora,atividade,local,km,sentido,encarregado,inspetor,lat,lon,obs,qtd_c,qtd_ci,qtd_nc,qtd_na,conformidade,pdf_path,usuario_id,usuario_email,enviada_em,teste").eq("teste", MODO_TESTE).gte("data", de).lte("data", ate).order("data", { ascending: false }).order("codigo", { ascending: false }).limit(10000),
     // histórico completo (sem o filtro de datas) para os mapas de calor e a recorrência
     sb.from("vw_nao_conformidades").select("id,lv_id,data,tipo,status,grupo,item,pergunta,descricao,local,atividade,projeto,executora,inspetor,tipo_inspecao,importada,teste").eq("teste", MODO_TESTE).order("data").limit(20000),
     // datas de todas as inspeções (para os mapas mostrarem só dias/semanas com inspeção)
@@ -908,7 +908,7 @@ function filtroComum(x, origem){
   return true;
 }
 // simulação da executora: mostra o que a empresa vê — todas as LVIs e OBS dela (no ambiente de teste, os registros de teste)
-const visivelSim = (x) => !(simulando() && SIM.papel === "executora") || ((MODO_TESTE ? !!x.teste : !x.teste) && String(x.executora || "").trim().toLowerCase() === String(SIM.empresa || "").trim().toLowerCase());
+const visivelSim = (x) => !(simulando() && SIM.papel === "executora") || ((MODO_TESTE ? x.teste !== false : !x.teste) && String(x.executora || "").trim().toLowerCase() === String(SIM.empresa || "").trim().toLowerCase());
 function filtrar(){
   const lv = DADOS.lv.filter((x) => visivelSim(x) && filtroComum(x, x.tipo));
   const todos = DADOS.nc.filter((x) => visivelSim(x) && filtroComum(x, x.tipo_inspecao));
