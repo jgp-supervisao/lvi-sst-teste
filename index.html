@@ -907,7 +907,8 @@ function filtroComum(x, origem){
   if (busca && !Object.values(x).some((v) => v != null && String(v).toLowerCase().includes(busca))) return false;
   return true;
 }
-const visivelSim = (x) => !(simulando() && SIM.papel === "executora") || (!x.teste && String(x.executora || "").trim().toLowerCase() === String(SIM.empresa || "").trim().toLowerCase());
+// simulação da executora: mostra o que a empresa vê — todas as LVIs e OBS dela (no ambiente de teste, os registros de teste)
+const visivelSim = (x) => !(simulando() && SIM.papel === "executora") || ((MODO_TESTE ? !!x.teste : !x.teste) && String(x.executora || "").trim().toLowerCase() === String(SIM.empresa || "").trim().toLowerCase());
 function filtrar(){
   const lv = DADOS.lv.filter((x) => visivelSim(x) && filtroComum(x, x.tipo));
   const todos = DADOS.nc.filter((x) => visivelSim(x) && filtroComum(x, x.tipo_inspecao));
