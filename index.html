@@ -723,7 +723,10 @@ function ligarPerto(){
   }, (e) => { b.textContent = "📍 Perto de mim"; alert("Não foi possível obter a localização: " + (e.message || "permissão negada") + "."); }, { enableHighAccuracy: true, timeout: 15000, maximumAge: 60000 });
 }
 $("#btnPerto").addEventListener("click", ligarPerto);
-if (/[?&]perto=1/.test(location.search)) setTimeout(ligarPerto, 1500);
+// Rev. 10: vindo do formulário, usa a coordenada do registro (pelo km), não a do aparelho
+{ const m = location.search.match(/[?&]perto=(-?\d+\.\d+),(-?\d+\.\d+)(?:,([^&#]*))?/);
+  if (m) setTimeout(() => { const b = $("#btnPerto"); PERTO = { lat: +m[1], lon: +m[2] }; b.classList.add("on"); b.textContent = `📍 Até ${RAIO_PERTO} m ${m[3] ? "do km " + decodeURIComponent(m[3]) : "do registro"} · desligar`; if (PAG === "painel" || PAG === "obs") render(); else irPara("obs"); }, 1200);
+  else if (/[?&]perto=1/.test(location.search)) setTimeout(ligarPerto, 1500); }
 
 /* ---------- meus rascunhos (LV e registro avulso) ---------- */
 document.addEventListener("click", async (e) => {

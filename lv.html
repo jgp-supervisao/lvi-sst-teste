@@ -130,7 +130,7 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
 .nfaixa.ok{background:#e3f4e6;color:#1b6e2d;border-color:#c6e8cd}.nfaixa.pend{background:#fff4d6;color:#6b4e00;border-color:#efd99a}.nfaixa.env{background:#e8eefc;color:#2a46a8;border-color:#c9d6f6}
 .nfaixa button{font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:5px 9px;border:1px solid currentColor;background:#fff;color:inherit;cursor:pointer}
 .pdfph{display:flex;align-items:center;justify-content:center;background:#f1f1f4;text-align:center;font-size:12px;font-weight:700;color:#55555a}.pdfph small{font-weight:400;font-size:10px;word-break:break-all}
-.greg{background:#eef6ff;border-radius:8px;padding:8px 10px;color:#1d4f91;font-size:13px;line-height:1.45}.gpre{background:#f4f4f6;border-radius:8px;padding:8px 10px;color:#555;font-size:13px;line-height:1.45;margin-top:6px}.mono{font-family:ui-monospace,Menlo,monospace}
+.greg{background:#eef6ff;border-radius:8px;padding:8px 10px;color:#1d4f91;font-size:13px;line-height:1.45}.gpre{background:#f4f4f6;border-radius:8px;padding:8px 10px;color:#555;font-size:13px;line-height:1.45;margin-top:6px}.mono{font-family:ui-monospace,Menlo,monospace}.gdiv{background:#fff6d6;border:1px solid #f0d27a;border-radius:8px;padding:8px 10px;color:#6b5200;font-size:13px;line-height:1.45;margin-top:6px}.obsp{margin:6px 0 0;padding-left:18px}.obsp li{margin:2px 0}
 </style>
 </head>
 <body>
@@ -1008,7 +1008,18 @@ function mostrarGps(){
     const dt = d == null ? "" : d < 1 ? ` · a ${Math.round(d * 1000)} m do registro` : ` · a ${d.toFixed(d < 10 ? 1 : 0).replace(".", ",")} km do registro`;
     pre = `<div class="gpre">📱 <b>Local do preenchimento</b> <small>(só o administrador vê)</small><br>${g ? `<span class="mono">${f(g.lat)}, ${f(g.lon)}</span>${g.prec ? ` (±${g.prec} m)` : ""}${dt}` : "Sem localização do aparelho (permissão negada ou indisponível)."}</div>`;
   }
-  box.innerHTML = `<div class="greg">${reg}</div>${pre}`;
+  // Rev. 10: aviso se o local cadastrado escolhido fica longe do km digitado (exceções existem: só avisa)
+  let div = "";
+  const pt = (MODEL.pontos || []).find((x) => x.nome === S.h.ponto && (!x.lote || x.lote === S.h.projeto));
+  if (pt && S.h.gpsFonte === "km" && S.h.lat != null) {
+    let c = pt.lat != null ? [pt.lat, pt.lon] : null;
+    if (!c && pt.km && window.Eixo) { const q = Eixo.parse(pt.km); if (q && q.km >= Eixo.KMIN && q.km < Eixo.KMAX) c = Eixo.ponto(q.km, q.m); }
+    if (c) {
+      const r = Math.PI / 180, dk = 2 * 6371 * Math.asin(Math.sqrt(Math.sin((c[0] - S.h.lat) * r / 2) ** 2 + Math.cos(S.h.lat * r) * Math.cos(c[0] * r) * Math.sin((c[1] - S.h.lon) * r / 2) ** 2));
+      if (dk > 0.3) div = `<div class="gdiv">⚠ O km <b>${esc(S.h.km)}</b> fica a <b>${dk < 1 ? Math.round(dk * 1000) + " m" : dk.toFixed(1).replace(".", ",") + " km"}</b> do local <b>${esc(pt.nome)}</b>. Confira o km ou o local. Se o local for mesmo distante, siga normalmente: vale a coordenada do km.</div>`;
+    }
+  }
+  box.innerHTML = `<div class="greg">${reg}</div>${div}${pre}`;
 }
 function coordDoRegistro(){
   const p = window.Eixo && Eixo.parse(S.h.km);
@@ -1030,14 +1041,17 @@ async function avisoObsProximas(){
   const box = $("#obsPerto"); if (!box || !sb || !navigator.onLine || S.h.lat == null || S.final) return;
   try {
     const d = 0.006; // ~650 m, filtro grosso no banco; o raio exato é calculado aqui
-    const { data } = await sb.from("vw_nao_conformidades").select("id,codigo,lv_id,descricao,lat,lon,status,tipo").eq("teste", MODO_TESTE).eq("tipo", "NC")
+    const { data } = await sb.from("vw_nao_conformidades").select("id,codigo,lv_id,descricao,lat,lon,status,tipo,km,local").eq("teste", MODO_TESTE).eq("tipo", "NC")
       .in("status", ["Aberta", "Em atendimento"]).gte("lat", S.h.lat - d).lte("lat", S.h.lat + d).gte("lon", S.h.lon - d).lte("lon", S.h.lon + d).limit(200);
     const R = 6371000, r = Math.PI / 180;
     const dist = (x) => { const dLa = (x.lat - S.h.lat) * r, dLo = (x.lon - S.h.lon) * r; const h = Math.sin(dLa/2)**2 + Math.cos(S.h.lat*r)*Math.cos(x.lat*r)*Math.sin(dLo/2)**2; return 2*R*Math.asin(Math.sqrt(h)); };
     const perto = (data || []).filter((x) => x.lv_id !== S.id).map((x) => ({ ...x, m: dist(x) })).filter((x) => x.m <= 500).sort((a, b) => a.m - b.m);
     if (!perto.length) { box.hidden = true; return; }
     box.hidden = false;
-    box.innerHTML = `⚠ Há <b>${perto.length} OBS em aberto</b> a até 500 m daqui (a mais próxima a ${Math.round(perto[0].m)} m). <a href="index.html?perto=1#/obs">Ver no painel</a> para verificar a regularização ou reinspecionar a LVI de origem.`;
+    const kmTxt = (x) => { if (x.km) return "km " + esc(x.km); const m = String(x.local || "").match(/km\s*\d+(\s*\+\s*\d+)?/i); return m ? esc(m[0].replace(/\s+/g, " ")) : "sem km"; };
+    const dTxt = (m) => m < 1000 ? `a ${Math.round(m)} m` : `a ${(m / 1000).toFixed(1).replace(".", ",")} km`;
+    const lista = perto.slice(0, 5).map((x) => `<li><b>${esc(String(x.codigo).split("_")[0])}</b> · ${kmTxt(x)} · ${dTxt(x.m)}</li>`).join("");
+    box.innerHTML = `⚠ Há <b>${perto.length} OBS em aberto</b> a até 500 m ${S.h.gpsFonte === "km" ? "do km " + esc(S.h.km) : "deste registro"}:<ul class="obsp">${lista}</ul>${perto.length > 5 ? `<small>e mais ${perto.length - 5}.</small> ` : ""}<a href="index.html?perto=${S.h.lat.toFixed(6)},${S.h.lon.toFixed(6)},${encodeURIComponent(S.h.gpsFonte === "km" ? S.h.km : "")}#/obs">Ver no painel</a> para verificar a regularização ou reinspecionar a LVI de origem.`;
   } catch (e) { console.warn(e); }
 }
 function capturarGps(){
