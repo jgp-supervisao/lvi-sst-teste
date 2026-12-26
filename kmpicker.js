@@ -93,6 +93,9 @@
         <div id="kmChip" class="kmchip nd"></div>
       </div>`;
     row.after(d);
+    // Rev. 10: "Qual encarregado / responsável?" fica ao lado do Sentido, logo abaixo do campo "Encarregado / Responsável"
+    { const ro = document.getElementById("w_resp_outro"), r2 = d.querySelector(".row2");
+      if (ro && r2) { ro.classList.remove("row2"); r2.appendChild(ro); } }
     const se = $("#h_sentido"); se.value = S.h.sentido || "";
     se.addEventListener("change", () => { S.h.sentido = se.value; salvar(); });
     $("#kmTog").addEventListener("click", () => {

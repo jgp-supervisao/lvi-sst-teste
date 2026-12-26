@@ -17,7 +17,7 @@ header.top{position:sticky;top:0;z-index:10;background:var(--ink);color:#fff;pad
 .rev{flex:none;font-size:11px;font-weight:600;color:#d0d0d4;border:1px solid #6b6b70;border-radius:999px;padding:1px 8px;white-space:nowrap}
 header.top h1{font-size:15px;margin:0;font-weight:600;flex:1}
 header.top .saved{font-size:11px;color:#bbb}
-main{max-width:720px;margin:0 auto;padding:12px 16px 120px}
+main{max-width:720px;margin:0 auto;padding:12px 16px 40px}
 .card{background:var(--card);border-radius:10px;padding:14px;margin-bottom:12px;box-shadow:0 1px 2px rgba(0,0,0,.06)}
 .card h2{font-size:14px;margin:0 0 10px;text-transform:uppercase;letter-spacing:.4px;color:var(--mut)}
 label.f{display:block;margin-bottom:10px;font-size:12px;color:var(--mut)}
@@ -80,6 +80,21 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
 .nfaixa button{font:inherit;font-size:12px;font-weight:700;border-radius:8px;padding:5px 9px;border:1px solid currentColor;background:#fff;color:inherit;cursor:pointer}
 .pdfph{display:flex;align-items:center;justify-content:center;background:#f1f1f4;text-align:center;font-size:12px;font-weight:700;color:#55555a}.pdfph small{font-weight:400;font-size:10px;word-break:break-all}
 .greg{background:#eef6ff;border-radius:8px;padding:8px 10px;color:#1d4f91;font-size:13px;line-height:1.45}.gpre{background:#f4f4f6;border-radius:8px;padding:8px 10px;color:#555;font-size:13px;line-height:1.45;margin-top:6px}.mono{font-family:ui-monospace,Menlo,monospace}.gdiv{background:#fff6d6;border:1px solid #f0d27a;border-radius:8px;padding:8px 10px;color:#6b5200;font-size:13px;line-height:1.45;margin-top:6px}.obsp{margin:6px 0 0;padding-left:18px}.obsp li{margin:2px 0}
+.menuusr{position:fixed;top:46px;right:12px;z-index:60;background:#fff;border-radius:10px;box-shadow:0 6px 24px rgba(0,0,0,.18);padding:6px;min-width:230px}
+.menuusr .who{font-size:12px;color:#6e6e73;padding:8px 10px 6px;border-bottom:1px solid #e5e5ea;margin-bottom:4px}
+.menuusr button{display:block;width:100%;text-align:left;background:none;border:0;font:inherit;font-size:14px;padding:9px 10px;border-radius:6px;cursor:pointer;color:#1d1d1f}
+.menuusr button:hover{background:#f2f2f4}
+.pergSaida{position:fixed;inset:0;z-index:70;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+.pergSaida .cx{background:#fff;border-radius:12px;max-width:420px;width:100%;padding:18px 18px 14px;box-shadow:0 8px 30px rgba(0,0,0,.25)}
+.pergSaida h3{margin:0 0 8px;font-size:17px}.pergSaida p{margin:0 0 14px;font-size:14px;color:#444;line-height:1.45}
+.pergSaida .bt{display:flex;flex-direction:column;gap:8px}.pergSaida .bt .perigo{color:#c62828;border-color:#f1c7c7}
+/* Rev. 10: barra de ações no topo, igual à da LVI */
+.topbar{position:sticky;top:0;z-index:10}
+.topbar header.top{position:static}
+.acts{background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;gap:8px;box-shadow:0 2px 6px rgba(0,0,0,.06)}
+.acts .st{flex-basis:100%;font-size:12px;color:var(--mut)}.acts .st b{font-size:14px;color:var(--ink)}
+.acts .btn{flex:1;min-width:0;padding-left:8px;padding-right:8px}
+@media (min-width:640px){.acts .st{flex-basis:auto;flex:1}.acts .btn{flex:0 0 auto}}
 </style>
 <style>
 .ap{background:var(--card);border-radius:10px;margin-bottom:10px;padding:12px 14px;box-shadow:0 1px 2px rgba(0,0,0,.06);border-left:3px solid var(--nc)}
@@ -100,9 +115,25 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
 </style>
 </head>
 <body>
-<header class="top"><a class="home" href="index.html" onclick="try{gravarLocal()}catch(e){}" title="Início">Início</a><span class="logo">JGP</span><h1>Registro avulso · SST</h1><span class="rev" title="Revisão do app">Rev. 10 · TESTE</span><span class="saved" id="saved"></span><button class="usr" id="btnUser" type="button" hidden></button></header>
+<div class="topbar">
+<header class="top"><a class="home" href="index.html" title="Início">Início</a><span class="logo">JGP</span><h1>Registro avulso · SST</h1><span class="rev" title="Revisão do app">Rev. 10 · TESTE</span><span class="saved" id="saved"></span><button class="usr" id="btnUser" type="button" hidden></button></header>
+<div class="menuusr" id="menuUsr" hidden>
+  <div class="who" id="muWho"></div>
+  <button type="button" data-ir="painel">🏠 Voltar ao painel</button>
+  <button type="button" data-ir="prefs">⚙ Configurações</button>
+  <button type="button" data-ir="emails" id="muEmails" hidden>✉ E-mails automáticos</button>
+  <button type="button" data-ir="senha">🔑 Trocar minha senha</button>
+  <button type="button" data-ir="sair">↩ Sair</button>
+</div>
+
 <div class="nfaixa" id="nFaixa" hidden></div>
 <div class="faixateste" id="faixaTeste" hidden>MODO TESTE · não conta na numeração · apague depois no Painel</div>
+<div class="acts">
+  <div class="st"><b id="stResp">0</b> apontamentos · <span id="stTipos"></span> · <span id="stCrit"></span></div>
+  <button class="btn sec sm" id="btnRascunho" type="button">Salvar rascunho</button>
+  <button class="btn sm" id="btnFinalizar" type="button">Concluir</button>
+</div>
+</div>
 <main id="app">
   <div class="banner" id="concl" hidden></div>
   <section class="card" id="cab">
@@ -124,7 +155,7 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
       <label class="f">Encarregado / Responsável<select id="h_resp_sel"></select></label>
     </div>
     <div class="row2" id="w_resp_outro" hidden>
-      <label class="f">Qual encarregado / responsável?<input id="h_resp" maxlength="200" autocomplete="off"></label>
+      <label class="f">Nome do responsável<input id="h_resp" maxlength="200" autocomplete="off"></label>
     </div>
     <div class="row2">
       <label class="f">Data <span class="req">*</span><input id="h_data" type="date"></label>
@@ -144,11 +175,6 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
     <button class="btn sec sm" id="btnLimpar" type="button">Limpar esta inspeção</button>
   </section>
 </main>
-<footer class="bar">
-  <div class="st"><b id="stResp">0</b> apontamentos · <span id="stTipos"></span> · <span id="stCrit"></span></div>
-  <button class="btn sec" id="btnRascunho" type="button">Salvar rascunho</button>
-  <button class="btn" id="btnFinalizar" type="button">Finalizar</button>
-</footer>
 
 <div class="modal" id="modal"><div class="sheet" id="sheet"></div></div>
 <div class="login" id="login" hidden>
@@ -667,7 +693,7 @@ let FOTOS_A_APAGAR = [], AVISO_NOVA = "";
     history.replaceState(null, "", location.pathname);
     const alvo = rascunhosIA().find((x) => x.id === rid);
     if (alvo && rid !== S.id) {
-      if (S.final && !S.final.sync?.ok) AVISO_NOVA = "A inspeção finalizada que está no aparelho ainda não foi enviada ao banco. Ela continua na tela até ser enviada; depois disso, abra o rascunho de novo pela tela inicial.";
+      if (S.final && !S.final.sync?.ok) AVISO_NOVA = "O registro concluído que está no aparelho ainda não foi enviada ao banco. Ela continua na tela até ser enviada; depois disso, abra o rascunho de novo pela tela inicial.";
       else {
         if (S.final) FOTOS_A_APAGAR.push(...fotosIA(S)); else guardarAtualIA();
         ls.set(DRAFTS_KEY, rascunhosIA().filter((x) => x.id !== rid)); S = alvo; ls.set(STORE_KEY, S);
@@ -1110,9 +1136,9 @@ function abrirFinalizar(){
     $("#mBaixarSA").onclick = async () => { try { const b = await gerarPDF(S.final.codigo); baixar(b, S.final.codigo + ".pdf"); } catch (e) { alert("Não foi possível gerar o PDF: " + amigavel(e)); } };
     return;
   }
-  sh.innerHTML = `<h3>Finalizar inspeção</h3>
+  sh.innerHTML = `<h3>Concluir registro avulso</h3>
     <div class="counts"><div><b>${S.a.length}</b><span>Total</span></div>${GRAV.slice().reverse().map((g) => `<div><b>${c[g]}</b><span>${g}</span></div>`).join("")}</div>
-    ${errs.length ? `<p><b>Antes de finalizar, complete:</b></p><ul class="errs">${errs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
+    ${errs.length ? `<p><b>Antes de concluir, complete:</b></p><ul class="errs">${errs.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>
       <div class="actions"><button class="btn sec" id="mFechar" type="button">Voltar ao preenchimento</button></div>`
     : `${S.a.length ? "" : '<p class="hint">Inspeção sem apontamentos: o PDF registrará que nenhuma OBS foi identificada.</p>'}
       <label class="f">Número do registro avulso (#)<input id="mNum" type="number" min="1" inputmode="numeric" value="${S.final?.num || proximoNumeroLocal()}"></label>
@@ -1246,8 +1272,8 @@ function mostrarSituacao(){
   const st = sy?.ok
     ? `<span class="sync ok">✓ Registrada no banco de dados em ${new Date(sy.em).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" })}</span>`
     : `<span class="sync pend">⚠ ${sy?.alterada ? "Alterações ainda não enviadas ao banco" : "Ainda não enviada ao banco de dados"}${sy?.erro && !sy?.alterada ? ": " + esc(sy.erro) : ""}</span>`;
-  b.innerHTML = `<b>Inspeção finalizada</b><span class="code">${esc(S.final.codigo)}</span>${st}
-    <span class="hint">Pode continuar editando. Para atualizar o PDF e o banco, use “Finalizar” de novo${sy?.ok ? "" : " ou “Enviar ao banco”"}.</span>
+  b.innerHTML = `<b>Registro avulso concluído</b><span class="code">${esc(S.final.codigo)}</span>${st}
+    <span class="hint">Pode continuar editando. Para atualizar o PDF e o banco, use “Concluir” de novo${sy?.ok ? "" : " ou “Enviar ao banco”"}.</span>
     <div class="actions">${sy?.ok ? "" : '<button class="btn sm" type="button" id="cEnviar">Enviar ao banco</button>'}<button class="btn sm" type="button" id="cPainel">Voltar ao painel</button><button class="btn sec sm" type="button" id="cNova">Fazer outro registro avulso</button></div>`;
   $("#cNova").onclick = novaLV; $("#cPainel").onclick = voltarPainel;
   if ($("#cEnviar")) $("#cEnviar").onclick = async (e) => {
@@ -1315,12 +1341,51 @@ $("#loginForm").addEventListener("submit", async (e) => {
   $("#lSenha").value = "";
   await carregarPerfil(data.user);
 });
-$("#btnUser").addEventListener("click", async () => {
-  const pend = S.final && !S.final.sync?.ok;
-  if (!confirm(`Conectado como ${PERFIL.nome} (${PERFIL.email}).${pend ? "\n\nATENÇÃO: a inspeção finalizada ainda não foi enviada ao banco. Ela continua guardada neste aparelho." : ""}\n\nSair?`)) return;
+/* Rev. 10 · menu do usuário igual ao do Painel; ao sair com preenchimento, pergunta se salva como rascunho */
+function preenchendo(){ return !(S.final && !S.editando) && !vaziaIA(S) && !(S.editando && S.final?.dig && (typeof semAlteracao === "function" ? semAlteracao() : (typeof digitalIA === "function" && S.final.dig === digitalIA()))); }
+function perguntarSaida(seguir){
+  if (!preenchendo()) { seguir(); return; }
+  const pend = S.final && !S.final.sync?.ok;   // concluída e ainda não enviada: não pode descartar
+  const ov = document.createElement("div"); ov.className = "pergSaida";
+  ov.innerHTML = `<div class="cx"><h3>Salvar como rascunho?</h3>
+    <p>${S.editando ? "Você alterou este registro avulso já emitido." : "Você começou a preencher este registro avulso."} ${pend ? "Ele ainda não foi enviado ao banco, então fica guardado neste aparelho." : `Se não salvar, ${S.editando ? "as alterações serão descartadas (o registro emitido continua como estava)" : "o preenchimento e as fotos serão apagados"}.`}</p>
+    <div class="bt"><button type="button" class="btn" data-r="sim">Salvar rascunho e sair</button>${pend ? "" : `<button type="button" class="btn sec perigo" data-r="nao">Não salvar</button>`}<button type="button" class="btn sec" data-r="cont">Continuar preenchendo</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener("click", async (e) => {
+    const r = e.target.closest("[data-r]")?.dataset.r; if (!r && e.target !== ov) return;
+    ov.remove(); if (!r || r === "cont") return;
+    if (r === "sim") { try { gravarLocal(); } catch {} seguir(); return; }
+    if (!confirm(S.editando ? "Descartar as alterações deste registro?" : "Apagar este preenchimento, inclusive as fotos?")) return;
+    try { await descartarPreenchimento(); } catch {}
+    seguir();
+  });
+}
+async function descartarPreenchimento(){
+  const ids = [];
+  if (S.r) for (const r of Object.values(S.r)) ids.push(...(r.fotos || []), ...(r.fotos2 || []));
+  if (S.a) for (const a of S.a) ids.push(...(a.fotos || []), ...(a.fotos2 || []));
+  if (!S.editando) for (const id of ids) { try { await fotoDel(id); } catch {} }   // na edição, as fotos são as do registro emitido
+  S = novoEstado(); ls.set(STORE_KEY, S);
+}
+async function sairDoApp(){
   try { await sb?.auth.signOut(); } catch {}
-  ls.del("lvsst_perfil"); PERFIL = null; location.reload();
+  ls.del("lvsst_perfil"); PERFIL = null; location.href = "index.html";
+}
+$("#btnUser").addEventListener("click", (e) => {
+  e.stopPropagation(); const m = $("#menuUsr");
+  $("#muWho").innerHTML = `${esc(PERFIL?.nome || "")}<br>${esc(PERFIL?.email || "")}`;
+  $("#muEmails").hidden = !["admin", "inspetor"].includes(PERFIL?.papel);
+  m.hidden = !m.hidden;
 });
+document.addEventListener("click", (e) => { const m = $("#menuUsr"); if (!m.hidden && !e.target.closest("#menuUsr")) m.hidden = true; });
+$("#menuUsr").addEventListener("click", (e) => {
+  const ir = e.target.closest("[data-ir]")?.dataset.ir; if (!ir) return;
+  $("#menuUsr").hidden = true;
+  if (ir === "sair") perguntarSaida(() => { if (confirm(`Sair do usuário ${PERFIL?.nome || ""}?`)) sairDoApp(); });
+  else perguntarSaida(() => { location.href = "index.html" + (ir === "painel" ? "?v=" + Date.now() : "?abrir=" + ir); });
+});
+// "Início" no topo também pergunta
+document.querySelector("header .home")?.addEventListener("click", (e) => { e.preventDefault(); perguntarSaida(() => { location.href = "index.html?v=" + Date.now(); }); });
 
 /* ---------- envio ao banco de dados ---------- */
 function nomePdf(codigo){ return codigo + ".pdf"; }
@@ -1393,7 +1458,7 @@ document.addEventListener("visibilitychange", () => {
   if (document.visibilityState === "visible" && S.final && !S.final.sync?.ok && !ENVIO_PROM && navigator.onLine && sb && PERFIL) enviarComTentativas().then(() => { try { mostrarSituacao(); } catch {} });
 });
 async function enviarAoBanco(pdfBlob){
-  if (!S.final) return { ok: false, msg: "a inspeção não foi finalizada." };
+  if (!S.final) return { ok: false, msg: "o registro não foi concluído." };
   if (validar().length) return { ok: false, msg: "há campos obrigatórios em branco. Complete e finalize de novo." };
   if (!sb) return { ok: false, msg: "sem conexão com o banco de dados." };
   if (enviando) return { ok: false, msg: "envio já em andamento." };
@@ -1643,7 +1708,7 @@ $("#btnLimpar").addEventListener("click", async () => {
   for (const a of S.a) for (const id of a.fotos || []) await fotoDel(id);
   S = novoEstado(); ls.set(STORE_KEY, S); location.reload();
 });
-$("#saved").textContent = S.final ? "finalizada: " + S.final.codigo : "";
+$("#saved").textContent = S.final ? "concluído: " + S.final.codigo : "";
 mostrarSituacao();
 if (MODO_TESTE) $("#faixaTeste").hidden = false;
 iniciarLogin();

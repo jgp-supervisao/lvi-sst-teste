@@ -660,6 +660,10 @@ $("#lEsqueci").addEventListener("click", async () => {
     ? "Não foi possível enviar: " + amigavel(error)
     : "Se o e-mail estiver cadastrado, chegará uma mensagem com um link para criar a nova senha (veja também o spam). Se não chegar em alguns minutos, peça ao administrador uma senha provisória.";
 });
+// Rev. 10: vindo do menu da LVI / avulso (?abrir=prefs|emails|senha), abre a opção quando o perfil estiver carregado
+{ const ab = new URLSearchParams(location.search).get("abrir");
+  if (ab) { let n = 0; const t = setInterval(() => { if (PERFIL || ++n > 40) { clearInterval(t); history.replaceState(null, "", location.pathname + location.hash);
+    if (!PERFIL) return; const b = { prefs: "#btnPrefs", emails: "#btnEmails", senha: "#btnTrocar" }[ab]; if (b && $(b) && !$(b).hidden) $(b).click(); } }, 250); } }
 $("#btnTrocar").addEventListener("click", () => { $("#menuUsr").hidden = true; if (!sb || !navigator.onLine) { alert("Para trocar a senha é preciso estar conectado à internet."); return; } mostrarSenha("troca"); });
 $("#sCancelar").addEventListener("click", () => { $("#boxSenha").hidden = true; });
 $("#fSenha").addEventListener("submit", async (e) => {
