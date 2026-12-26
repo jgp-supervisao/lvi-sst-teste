@@ -113,6 +113,13 @@ footer.bar .st{flex:1;font-size:12px;color:var(--mut)}footer.bar .st b{font-size
 .banner .code{display:block;margin:2px 0 6px}.banner .actions{flex-direction:row;flex-wrap:wrap;margin-top:6px}
 .sync{display:block;font-size:13px;margin:0 0 6px}.sync.ok{color:var(--c)}.sync.pend{color:var(--nc);font-weight:600}
 </style>
+<style>
+/* Rev. 10: campos de data e hora no iPhone ficavam mais largos que o quadro */
+input,select,textarea{box-sizing:border-box;max-width:100%}
+label.f{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;display:block;min-height:40px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+</style>
 </head>
 <body>
 <div class="topbar">

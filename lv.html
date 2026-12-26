@@ -140,6 +140,13 @@ textarea::placeholder,input::placeholder{color:#a5a5aa;font-style:italic}
 .pergSaida h3{margin:0 0 8px;font-size:17px}.pergSaida p{margin:0 0 14px;font-size:14px;color:#444;line-height:1.45}
 .pergSaida .bt{display:flex;flex-direction:column;gap:8px}.pergSaida .bt .perigo{color:#c62828;border-color:#f1c7c7}
 </style>
+<style>
+/* Rev. 10: campos de data e hora no iPhone ficavam mais largos que o quadro */
+input,select,textarea{box-sizing:border-box;max-width:100%}
+label.f{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;display:block;min-height:40px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+</style>
 </head>
 <body>
 <div class="topbar">

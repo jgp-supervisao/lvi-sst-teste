@@ -249,6 +249,13 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
 #btnPerto.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pdfa{display:inline-flex;align-items:center;justify-content:center;width:110px;height:82px;border-radius:8px;background:#f1f1f4;font-size:13px;font-weight:700;color:#1d1d1f;text-decoration:none;margin:0 6px 6px 0}
 </style>
+<style>
+/* Rev. 10: campos de data e hora no iPhone ficavam mais largos que o quadro */
+input,select,textarea{box-sizing:border-box;max-width:100%}
+label.f{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;width:100%;display:block;min-height:40px;text-align:left}
+input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and-time-value{text-align:left}
+</style>
 </head>
 <body>
 <header class="top"><button class="hamb" id="btnMenu" type="button" aria-label="Menu" hidden>☰</button><span class="logo">JGP</span><h1>Supervisão de SST · SP-123</h1><span class="rev" title="Revisão do app">Rev. 10 · TESTE</span><button class="usr" id="btnUser" type="button" hidden></button></header>
