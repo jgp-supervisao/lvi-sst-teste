@@ -86,7 +86,8 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .item.ra{border-left-color:#3b5bdb}.tag.RA{background:#e5ebff;color:#2f4ac0}.tag.ver{background:#eef6ff;color:#1d4f91}
 .item.enc{background:#eaf6ec}.item.enc .cod{color:#1b6e2d}.regov .card.enc,.regov .det.enc{background:#eaf6ec}.regov .card.enc{border-left:4px solid #1b7f3b}.regov .card.enc>div:first-child>b{color:#1b6e2d}   /* Rev. 10: OBS encerrada em verde */
 .item.ci{border-left-color:#d99a00}.item.lv{border-left-color:var(--ink)}.item.sel{outline:2px solid #1e6fd0}
-.item.enc,.item.ci.enc,.item.ra.enc{border-left-color:#1b7f3b}   /* Rev. 10: encerrada = faixa verde; o tipo (NC/CI/registro de ação) fica na etiqueta à direita */
+.item.enc,.item.ci.enc,.item.ra.enc{border-left-color:#1b7f3b}
+.item.lv.lvok{border-left-color:#1b7f3b}   /* Rev. 10: LVI/avulso com todas as OBS encerradas */   /* Rev. 10: encerrada = faixa verde; o tipo (NC/CI/registro de ação) fica na etiqueta à direita */
 .item .l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .item .cod{font-weight:700;font-size:14px;word-break:break-all;margin-right:auto}
 .tag{font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;background:#ececee;color:var(--mut);white-space:nowrap}
@@ -1140,10 +1141,11 @@ function cabecalho(x){
 function cartaoInsp(x){
   const admin = papel() === "admin", meu = x.usuario_id === PERFIL.id && papel() === "inspetor";
   const desv = DADOS.nc.filter((n) => n.lv_id === x.id), ab = desv.filter(aberto).length;
-  return `<div class="item lv${INSP_SEL === x.id ? " sel" : ""}" data-reg="${esc(x.id)}" title="Toque para ver o registro">
+  const fechada = desv.length > 0 && ab === 0;   // Rev. 10: todas as OBS encerradas → contorno verde
+  return `<div class="item lv${fechada ? " lvok" : ""}${INSP_SEL === x.id ? " sel" : ""}" data-reg="${esc(x.id)}" title="Toque para ver o registro">
     <div class="l1">${LOTE ? `<input type="checkbox" class="selq" data-sel="${esc(x.id)}"${LOTE.has(x.id) ? " checked" : ""} aria-label="Selecionar">` : ""}<span class="cod">${esc(x.codigo)}</span>${x.tipo === "IA"
-      ? `<span class="tag">Registro avulso</span><span class="tag NC">${x.qtd_nc} OBS</span>${x.qtd_ci ? `<span class="tag RA">${x.qtd_ci} registro${x.qtd_ci === 1 ? "" : "s"} de ação</span>` : ""}`
-      : `<span class="tag">${x.importada ? "LV · versão antiga" : "LV"}</span><span class="tag">${x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%"}</span><span class="tag NC">NC ${x.qtd_nc}</span><span class="tag CI">CI ${x.qtd_ci}</span><span class="tag">C ${x.qtd_c} · NA ${x.qtd_na}</span>`}</div>
+      ? `<span class="tag">Registro avulso</span><span class="tag ${fechada ? "Encerrada" : "NC"}">${x.qtd_nc} OBS${fechada ? " · encerrada" + (x.qtd_nc > 1 ? "s" : "") : ""}</span>${x.qtd_ci ? `<span class="tag RA">${x.qtd_ci} registro${x.qtd_ci === 1 ? "" : "s"} de ação</span>` : ""}`
+      : `<span class="tag">${x.importada ? "LV · versão antiga" : "LV"}</span><span class="tag">${x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%"}</span>${x.qtd_nc ? `<span class="tag ${fechada ? "Encerrada" : "NC"}">${x.qtd_nc} OBS${fechada ? " · encerrada" + (x.qtd_nc > 1 ? "s" : "") : ""}</span>` : `<span class="tag">0 OBS</span>`}<span class="tag CI">CI ${x.qtd_ci}</span><span class="tag">C ${x.qtd_c} · NA ${x.qtd_na}</span>`}</div>
     <div class="meta">${cabecalho(x)}${x.base_lv_id ? ` · <b>🔁 Reinspeção${(() => { const b = DADOS.lv.find((l) => l.id === x.base_lv_id); return b ? " da " + esc(b.codigo.split("_")[0]) : ""; })()}</b>` : ""}</div>
     ${x.obs ? `<div class="txt"><b>Observações</b>${esc(x.obs)}</div>` : ""}
     <div class="acts">
@@ -1599,7 +1601,7 @@ async function mapaInspecoes(lv){
     const ab = DADOS.nc.filter((n) => n.lv_id === x.id && aberto(n)).length;
     const pct = x.conformidade == null ? "—" : String(x.conformidade).replace(".", ",") + "%";
     CAMADA.addLayer(L.circleMarker([x.lat, x.lon], { radius: 8, color: "#fff", weight: 2, fillColor: cor(x), fillOpacity: .92 })
-      .bindPopup(`<div class="mpop"><b>${esc(x.codigo)}</b><br>${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""} · ${esc(x.local || "")}${x.km ? " · km " + esc(x.km) + (x.sentido ? " (" + esc(x.sentido) + ")" : "") : ""}<br>${esc(x.atividade || "")} · ${esc(x.inspetor || "")}<br>${x.tipo === "IA" ? `${x.qtd_nc} apontamento${x.qtd_nc === 1 ? "" : "s"}` : `Conformidade ${pct} · NC ${x.qtd_nc}`} · ${ab} OBS em aberto</div>`));
+      .bindPopup(`<div class="mpop"><b>${esc(x.codigo)}</b><br>${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""} · ${esc(x.local || "")}${x.km ? " · km " + esc(x.km) + (x.sentido ? " (" + esc(x.sentido) + ")" : "") : ""}<br>${esc(x.atividade || "")} · ${esc(x.inspetor || "")}<br>${x.tipo === "IA" ? `${x.qtd_nc} apontamento${x.qtd_nc === 1 ? "" : "s"}` : `Conformidade ${pct} · ${x.qtd_nc} OBS`} · ${ab} em aberto</div>`));
     lim.push([x.lat, x.lon]);
   }
   if (lim.length) MAPA.fitBounds(lim, { padding: [30, 30], maxZoom: 15 }); else if (window.Eixo) MAPA.fitBounds(L.latLngBounds(Object.values(Eixo.SEGS).flat()), { padding: [20, 20] }); else MAPA.setView([-23.55, -46.63], 9);
