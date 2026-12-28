@@ -1275,7 +1275,7 @@ async function abrirObs(id, semHistorico){
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
   if (!semHistorico) history.pushState({ reg: "obs" + id }, "", location.href);
   ov.querySelector("[data-obstrat]")?.addEventListener("click", () => abrirTratativa(id));
-  ov.querySelectorAll("[data-obsimp]").forEach((b) => b.addEventListener("click", () => imprimirObs(ov, b.dataset.obsimp)));
+  ov.querySelectorAll("[data-obsimp]").forEach((b) => b.addEventListener("click", () => pdfObs(id, b.dataset.obsimp === "hist", b)));
   ov.querySelector("[data-obslv]")?.addEventListener("click", (e) => abrirRegistro(e.currentTarget.dataset.obslv));
   // fotos e anexos (links temporários)
   for (const [k, lista] of [["f", x.fotos], ["c", x.fotos_correcao]]) {
@@ -1291,12 +1291,64 @@ async function abrirObs(id, semHistorico){
   }
 }
 // "PDF" do registro da OBS: imprime só a ficha (no celular, Compartilhar › Salvar em Arquivos / PDF)
-function imprimirObs(ov, modo){
-  const ini = modo === "ini", tit = ov.querySelector(".prtit");
-  if (tit) tit.textContent = ini ? "Registro inicial de OBS · SST" : "Registro de OBS com histórico · SST";
-  document.body.classList.add("imprObs"); document.body.classList.toggle("imprIni", ini); ov.classList.add("imprimir");
-  const fim = () => { document.body.classList.remove("imprObs", "imprIni"); ov.classList.remove("imprimir"); removeEventListener("afterprint", fim); };
-  addEventListener("afterprint", fim); setTimeout(() => window.print(), 50);
+// PDF do registro da OBS: gerado no aparelho (jsPDF) e aberto no visualizador de PDF
+let OBSPDF_CARREGADO = null;
+function carregarObsPdf(){
+  if (window.gerarPdfObs) return Promise.resolve();
+  return OBSPDF_CARREGADO ||= new Promise((ok, erro) => { const sc = document.createElement("script"); sc.src = "obspdf.js"; sc.onload = ok; sc.onerror = () => { OBSPDF_CARREGADO = null; erro(new Error("Não foi possível carregar o gerador de PDF.")); }; document.head.appendChild(sc); });
+}
+async function fotoDataURL(path){
+  try { const d = await sb.storage.from(BUCKET).download(path); if (d.error) return null;
+    return await new Promise((ok) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => ok(null); r.readAsDataURL(d.data); }); } catch { return null; }
+}
+async function pdfObs(id, comHist, btn){
+  const x = DADOS.nc.find((r) => r.id === id); if (!x) return;
+  // a janela é aberta já no toque (senão o navegador bloqueia); o PDF entra nela quando ficar pronto
+  let w = null; try { w = window.open("", "_blank"); if (w) w.document.write('<meta name="viewport" content="width=device-width"><p style="font:16px system-ui;padding:24px">Gerando o PDF…</p>'); } catch { w = null; }
+  const txt = btn?.innerHTML; if (btn) { btn.disabled = true; btn.textContent = "Gerando PDF…"; }
+  try {
+    await carregarObsPdf();
+    const lv = DADOS.lv.find((l) => l.id === x.lv_id), ia = x.tipo_inspecao === "IA";
+    const h = (TRAT.get(x.id) || []).slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+    const quando = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+    const kv = [["Código", x.codigo], ...(comHist ? [["Situação", x.status]] : []),
+      ["Tipo", x.tipo === "CI" ? "Correção imediata (CI)" : x.tipo === "RA" ? "Registro de ação em campo (sem pendência)" : "OBS"],
+      ...(x.gravidade ? [["Gravidade", x.gravidade]] : []),
+      ...(x.tipo === "NC" ? [["Prazo", `${x.prazo_dias != null ? x.prazo_dias + " dia(s) úteis · " : ""}até ${x.prazo_limite ? dataBR(x.prazo_limite) : "—"}`]] : []),
+      ["Origem", `${ia ? "Registro avulso" : "LVI"} ${lv?.codigo || ""}`], ["Emitida em", quando(x.criada_em)], ["Inspeção", `${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""}`],
+      ["Projeto", x.projeto || lv?.projeto || "—"], ["Executora", x.executora || lv?.executora || "—"], ["Atividade", x.atividade || lv?.atividade || "—"],
+      ["Local", [x.local, x.km ? "km " + x.km : "", x.sentido].filter(Boolean).join(" · ") || "—"], ["Inspetor", x.inspetor || lv?.inspetor || "—"], ["Encarregado", x.encarregado || lv?.encarregado || "—"]];
+    const imgs = async (l) => (await Promise.all((l || []).filter((p) => /\.(jpe?g|png)$/i.test(p)).map(fotoDataURL))).filter(Boolean);
+    const COR = { aceite: [230,244,234], encerramento_direto: [230,244,234], rejeicao: [253,236,234], prorrogacao_rejeitada: [253,236,234] };
+    const VERIF = { regularizada: "Regularizada", persiste: "Persiste", parcial: "Parcial" };
+    let hist = null;
+    if (comHist) {
+      hist = [];
+      for (const t of h) {
+        const exec = DA_EXECUTORA.has(t.tipo), extras = [], excor = [];
+        if (t.nova_data) { extras.push(`${t.tipo === "prorrogacao" ? "Novo prazo proposto" : "Novo prazo concedido"}: ${dataBR(t.nova_data)}`); excor.push([29,29,31]); }
+        if (exec && t.prazo_ref) { extras.push(`Enviado ${t.dentro_prazo ? "dentro" : "fora"} do prazo (prazo ${dataBR(t.prazo_ref)})`); excor.push(t.dentro_prazo ? [27,127,59] : [179,38,30]); }
+        const pdfs = (t.anexos || []).filter((a) => !/\.(jpe?g|png)$/i.test(a)).length; if (pdfs) { extras.push(`${pdfs} anexo(s) em PDF no app`); excor.push([110,110,115]); }
+        hist.push({ dir: !exec, cor: COR[t.tipo] || (exec ? [242,242,247] : [232,240,254]),
+          tit: (ROT_TRAT[t.tipo] || t.tipo) + (t.tipo === "verificacao" && VERIF[t.situacao] ? " · " + VERIF[t.situacao] : ""),
+          meta: `${t.usuario_nome || ""}${t.papel ? " (" + t.papel + ")" : ""} · ${dataHoraBR(t.criado_em)}`, texto: t.texto || "", extras, excor, imgs: await imgs(t.anexos) });
+      }
+      hist.push({ dir: true, cor: [232,240,254], tit: "OBS emitida", meta: quando(x.criada_em), texto: `Emitida na ${ia ? "inspeção avulsa" : "LVI"} ${lv?.codigo || ""}${x.inspetor ? " por " + x.inspetor : ""}.`, imgs: [] });
+    }
+    const agora = new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+    const blob = window.gerarPdfObs({
+      titulo: comHist ? "Registro de OBS com histórico · SST" : "Registro inicial de OBS · SST",
+      sub: `${x.projeto || lv?.projeto || "SP-123"} · gerado em ${agora} por ${PERFIL?.nome || ""}`, rodape: x.codigo,
+      kv, enc: comHist && x.status === "Encerrada",
+      ap: ia ? `Registro avulso · ${x.grupo || ""}` : `${x.item || ""} · ${x.grupo || ""} — ${x.pergunta || ""}`, desc: x.descricao, sug: x.sugestao, acoes: x.acoes,
+      fotos: [{ rot: "Fotos do desvio", imgs: await imgs(x.fotos) }, { rot: "Fotos da correção", imgs: await imgs(x.fotos_correcao) }], hist });
+    const nome = String(x.codigo).replace(/^#/, "").replace(/[\\/:*?"<>|]/g, "_") + (comHist ? "_histórico" : "") + ".pdf";
+    const url = URL.createObjectURL(new File([blob], nome, { type: "application/pdf" }));
+    if (w && !w.closed) w.location.href = url;
+    else { const a = document.createElement("a"); a.href = url; a.download = nome; document.body.appendChild(a); a.click(); a.remove(); }
+    setTimeout(() => URL.revokeObjectURL(url), 600000);
+  } catch (e) { try { w?.close(); } catch {} alert("Não foi possível gerar o PDF: " + amigavel(e)); }
+  finally { if (btn) { btn.disabled = false; btn.innerHTML = txt; } }
 }
 function cartaoNC(x){
   const admin = papel() === "admin";
