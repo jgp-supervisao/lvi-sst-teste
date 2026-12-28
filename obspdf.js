@@ -455,13 +455,16 @@ window.gerarPdfObs = function(d){
     for (const ev of d.hist) {
       const tl = split(ev.texto, BW - 8, 9.5), ex = (ev.extras || []).map((t) => split(t, BW - 8, 8));
       const iw = 28, nimg = (ev.imgs || []).length, filas = Math.ceil(nimg / 4);
-      const h = 4 + LH(8) + tl.length * LH(9.5) + ex.reduce((s, l) => s + l.length * LH(8), 0) + filas * (iw + 2) + 3;
+      const lk = (ev.links || []).map((k) => ({ t: lat(k.t).trim(), url: k.url }));
+      const h = 4 + LH(8) + tl.length * LH(9.5) + ex.reduce((s, l) => s + l.length * LH(8), 0) + lk.length * LH(8.5) + filas * (iw + 2) + 3;
       garante(h + 3); const x0 = ev.dir ? W - M - BW : M;
       pdf.setFillColor(...ev.cor); pdf.roundedRect(x0, y, BW, h, 3, 3, "F");
       let yy = y + 4; font(8, "bold"); pdf.text(lat(ev.tit), x0 + 4, yy + 1.5); const tw = pdf.getTextWidth(lat(ev.tit));
       font(8, "normal", [110,110,115]); pdf.text(lat(" · " + ev.meta), x0 + 4 + tw, yy + 1.5); yy += LH(8) + 0.5;
       font(9.5); pdf.text(tl, x0 + 4, yy + 2.6); yy += tl.length * LH(9.5);
       ex.forEach((l, i) => { const c = (ev.excor || [])[i] || [27,127,59]; font(8, "normal", c); pdf.text(l, x0 + 4, yy + 2.4); yy += l.length * LH(8); });
+      lk.forEach((k) => { font(8.5, "bold", [29,111,232]); pdf.textWithLink(k.t, x0 + 4, yy + 2.6, { url: k.url }); const lw = pdf.getTextWidth(k.t);
+        pdf.setDrawColor(29,111,232); pdf.setLineWidth(0.2); pdf.line(x0 + 4, yy + 3.1, x0 + 4 + lw, yy + 3.1); yy += LH(8.5); });
       (ev.imgs || []).forEach((u, i) => { try { const p = pdf.getImageProperties(u); const s = Math.min(iw / p.width, iw / p.height);
         pdf.addImage(u, "JPEG", x0 + 4 + (i % 4) * (iw + 2), yy + 1 + Math.floor(i / 4) * (iw + 2), p.width * s, p.height * s); } catch {} });
       y += h + 3;

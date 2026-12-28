@@ -678,6 +678,24 @@ $("#lEsqueci").addEventListener("click", async () => {
     : "Se o e-mail estiver cadastrado, chegará uma mensagem com um link para criar a nova senha (veja também o spam). Se não chegar em alguns minutos, peça ao administrador uma senha provisória.";
 });
 // Rev. 10: vindo do menu da LVI / avulso (?abrir=prefs|emails|senha), abre a opção quando o perfil estiver carregado
+// Link de anexo vindo do PDF da OBS (?obs=<id>&anexo=<caminho>): guarda até o login e abre o registro com o botão do anexo
+{ const q = new URLSearchParams(location.search);
+  if (q.get("obs") && q.get("anexo")) { try { sessionStorage.setItem("lvsst_link_anexo", JSON.stringify({ obs: Number(q.get("obs")), anexo: q.get("anexo") })); } catch {} history.replaceState(null, "", location.pathname + location.hash); }
+  let pend = null; try { pend = JSON.parse(sessionStorage.getItem("lvsst_link_anexo") || "null"); } catch {}
+  if (pend) { let n = 0; const t = setInterval(async () => {
+    if (++n > 2400) { clearInterval(t); return; }
+    if (!PERFIL || !DADOS?.nc?.length) return;
+    clearInterval(t); try { sessionStorage.removeItem("lvsst_link_anexo"); } catch {}
+    if (!DADOS.nc.find((r) => r.id === pend.obs)) { alert("Esta OBS não está disponível para o seu usuário."); return; }
+    await abrirObs(pend.obs);
+    const ov = document.querySelector(".obsov"), alvo = ov?.querySelector(".wrap .card"); if (!ov || !alvo) return;
+    const card = document.createElement("div"); card.className = "card"; card.style.cssText = "border:2px solid #1d6fe8;background:#eef4ff";
+    card.innerHTML = `<b>📎 Anexo do link</b><div class="hint" style="margin:4px 0 8px">${esc(pend.anexo.split("/").pop())}</div><span class="hint">Carregando…</span>`;
+    alvo.before(card);
+    const { data, error } = await sb.storage.from(BUCKET).createSignedUrl(pend.anexo, 3600);
+    card.querySelector("span.hint").outerHTML = error || !data?.signedUrl ? `<span class="hint">Não foi possível abrir o anexo (sem acesso ou arquivo removido).</span>`
+      : `<a class="btn sm" href="${esc(data.signedUrl)}" target="_blank" rel="noopener">Abrir anexo</a>`;
+  }, 500); } }
 { const ab = new URLSearchParams(location.search).get("abrir");
   if (ab) { let n = 0; const t = setInterval(() => { if (PERFIL || ++n > 40) { clearInterval(t); history.replaceState(null, "", location.pathname + location.hash);
     if (!PERFIL) return; const b = { prefs: "#btnPrefs", emails: "#btnEmails", senha: "#btnTrocar", sug: "#btnSug" }[ab]; if (b && $(b) && !$(b).hidden) $(b).click(); } }, 250); } }
@@ -1328,10 +1346,11 @@ async function pdfObs(id, comHist, btn){
         const exec = DA_EXECUTORA.has(t.tipo), extras = [], excor = [];
         if (t.nova_data) { extras.push(`${t.tipo === "prorrogacao" ? "Novo prazo proposto" : "Novo prazo concedido"}: ${dataBR(t.nova_data)}`); excor.push([29,29,31]); }
         if (exec && t.prazo_ref) { extras.push(`Enviado ${t.dentro_prazo ? "dentro" : "fora"} do prazo (prazo ${dataBR(t.prazo_ref)})`); excor.push(t.dentro_prazo ? [27,127,59] : [179,38,30]); }
-        const pdfs = (t.anexos || []).filter((a) => !/\.(jpe?g|png)$/i.test(a)).length; if (pdfs) { extras.push(`${pdfs} anexo(s) em PDF no app`); excor.push([110,110,115]); }
+        const links = (t.anexos || []).filter((a) => !/\.(jpe?g|png)$/i.test(a)).map((a, i, l) => ({ t: `📎 Abrir anexo${l.length > 1 ? " " + (i + 1) : ""} (${(a.split(".").pop() || "").toUpperCase()}) no app`,
+          url: `${location.origin}${location.pathname}?obs=${x.id}&anexo=${encodeURIComponent(a)}` }));
         hist.push({ dir: !exec, cor: COR[t.tipo] || (exec ? [242,242,247] : [232,240,254]),
           tit: (ROT_TRAT[t.tipo] || t.tipo) + (t.tipo === "verificacao" && VERIF[t.situacao] ? " · " + VERIF[t.situacao] : ""),
-          meta: `${t.usuario_nome || ""}${t.papel ? " (" + t.papel + ")" : ""} · ${dataHoraBR(t.criado_em)}`, texto: t.texto || "", extras, excor, imgs: await imgs(t.anexos) });
+          meta: `${t.usuario_nome || ""}${t.papel ? " (" + t.papel + ")" : ""} · ${dataHoraBR(t.criado_em)}`, texto: t.texto || "", extras, excor, links, imgs: await imgs(t.anexos) });
       }
       hist.push({ dir: true, cor: [232,240,254], tit: "OBS emitida", meta: quando(x.criada_em), texto: `Emitida na ${ia ? "inspeção avulsa" : "LVI"} ${lv?.codigo || ""}${x.inspetor ? " por " + x.inspetor : ""}.`, imgs: [] });
     }
@@ -1472,7 +1491,9 @@ function addArqs(lista){
   }
   mostrarArqs();
 }
-function fecharTratativa(){ $("#modal").hidden = true; document.body.style.overflow = ""; NC_ABERTA = null; }
+function fecharTratativa(){ $("#modal").hidden = true; if (!document.querySelector(".regov")) document.body.style.overflow = ""; NC_ABERTA = null; }
+// Rev. 10: depois de enviar/encerrar, recarrega e atualiza o registro da OBS aberto por baixo (o histórico já mostra a nova entrada)
+async function posTratativa(){ const id = NC_ABERTA?.id; fecharTratativa(); await carregar(); if (id && document.querySelector(".obsov")) await abrirObs(id, true); }
 $("#mFechar").addEventListener("click", fecharTratativa);
 $("#modal").addEventListener("click", (e) => { if (e.target.id === "modal") fecharTratativa(); });
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !$("#modal").hidden) fecharTratativa(); });
@@ -1513,7 +1534,7 @@ async function enviarSupervisao(){
     $("#tMsg").textContent = "Registrando…";
     const { error } = await sb.rpc("acao_supervisao", { p_nc: x.id, p_tipo: acao, p_texto: texto, p_anexos: paths });
     if (error) throw error;
-    fecharTratativa(); await carregar();
+    await posTratativa();
   } catch (er) { $("#tMsg").textContent = "Não foi possível gravar: " + msgErro(er); b.disabled = false; }
 }
 async function enviarResposta(){
@@ -1527,7 +1548,7 @@ async function enviarResposta(){
     $("#tMsg").textContent = "Registrando…";
     const { error } = await sb.rpc("registrar_tratativa", { p_nc: x.id, p_tipo: motivo, p_texto: texto, p_anexos: paths, p_nova_data: motivo === "prorrogacao" ? data : null });
     if (error) throw error;
-    fecharTratativa(); await carregar();
+    await posTratativa();
     alert({ solicitacao: "Pedido de encerramento enviado. O inspetor ou o administrador vai avaliar.", prorrogacao: "Pedido de prorrogação enviado. O inspetor ou o administrador vai avaliar.",
             informacao: "Informação registrada no histórico da OBS.", outro: "Mensagem registrada no histórico da OBS." }[motivo]);
   } catch (er) { $("#tMsg").textContent = "Não foi possível enviar: " + msgErro(er); b.disabled = false; }
@@ -1542,7 +1563,7 @@ async function avaliarPedido(aceitar){
   $("#tAceitar").disabled = $("#tRejeitar").disabled = true; $("#tMsg").textContent = "Gravando…";
   const { error } = await sb.rpc("avaliar_pedido", { p_nc: x.id, p_aceitar: aceitar, p_texto: texto, p_nova_data: prorrog && aceitar ? data : null });
   if (error) { $("#tMsg").textContent = "Não foi possível gravar: " + msgErro(error); $("#tAceitar").disabled = $("#tRejeitar").disabled = false; return; }
-  fecharTratativa(); await carregar();
+  await posTratativa();
 }
 $("#mForm").addEventListener("click", (e) => {
   if (e.target.id === "tEnviar") enviarResposta();

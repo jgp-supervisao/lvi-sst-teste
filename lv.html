@@ -1181,8 +1181,7 @@ function montarGrupos(){
   });
   ITENS.forEach((i) => pintar(i.k));
   montarTemas();
-  const primeiroAberto = MODEL.grupos.findIndex((_, gi) => temaAtivo(gi) && ITENS.some((i) => i.g === gi && !S.r[i.k]?.v));
-  const det = wrap.querySelector(`details[data-g="${Math.max(0, primeiroAberto)}"]`); if (det) det.open = true;
+  // Rev. 10: todos os temas começam recolhidos
 }
 function pintar(k){
   const r = S.r[k] || {}; const k_ = k.replace(".","_"); const vs = verifsDo(k);
