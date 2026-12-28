@@ -145,7 +145,7 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .ult b{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--mut);margin-right:4px}
 .obsov{z-index:56}
 .prhead{display:none}
-@media print{@page{size:A4;margin:14mm 12mm}body.imprObs{background:#fff}body.imprObs .prhead{display:flex;gap:10px;align-items:center;border-bottom:2px solid #1d1d1f;padding-bottom:8px;margin-bottom:10px;font-size:12px}body.imprObs .prhead .lg{background:#1d1d1f;color:#fff;font-weight:800;padding:10px 8px 4px;font-size:15px}body.imprObs .prhead b{font-size:16px}body.imprObs .rtop,body.imprObs .ro{display:none!important}body.imprObs .regov .card{box-shadow:none;border:1px solid #ddd}body.imprObs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.imprObs>*:not(.imprimir){display:none!important}body.imprObs .regov.imprimir{position:static;overflow:visible}body.imprObs .rtop button,body.imprObs .ro button,body.imprObs [data-obslv]{display:none}body.imprObs .rtop,body.imprObs .ro{position:static}body.imprObs .regov,body.imprObs .regov .wrap,html:has(body.imprObs){background:#fff!important}body.imprObs .regov .wrap{max-width:none;padding:0}body.imprObs .card{break-inside:auto}body.imprObs .ev{break-inside:avoid}}
+@media print{@page{size:A4;margin:14mm 12mm}body.imprObs{background:#fff}body.imprObs .prhead{display:flex;gap:10px;align-items:center;border-bottom:2px solid #1d1d1f;padding-bottom:8px;margin-bottom:10px;font-size:12px}body.imprObs .prhead .lg{background:#1d1d1f;color:#fff;font-weight:800;padding:10px 8px 4px;font-size:15px}body.imprObs .prhead b{font-size:16px}body.imprObs .rtop,body.imprObs .ro{display:none!important}body.imprObs .regov .card{box-shadow:none;border:1px solid #ddd}body.imprObs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.imprObs>*:not(.imprimir){display:none!important}body.imprObs .regov.imprimir{position:static;overflow:visible}body.imprObs .rtop button,body.imprObs .ro button,body.imprObs [data-obslv]{display:none}body.imprObs .rtop,body.imprObs .ro{position:static}body.imprObs .regov,body.imprObs .regov .wrap,html:has(body.imprObs){background:#fff!important}body.imprObs .regov .wrap{max-width:none;padding:0}body.imprObs .card{break-inside:auto}body.imprObs .ev{break-inside:avoid}body.imprObs .obspdf,body.imprIni .histcard,body.imprIni [data-sit]{display:none!important}body.imprIni .card.enc{background:#fff}}
 .regov{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
 .regov .rtop{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 .regov .rtop b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -252,6 +252,7 @@ body.temside main{margin-left:228px;max-width:none}body.temside.rec main{margin-
 @media (min-width:761px){.fabmenu{display:none!important}}
 #btnPerto.on{background:var(--ink);color:#fff;border-color:var(--ink)}
 .pdfa{display:inline-flex;align-items:center;justify-content:center;width:110px;height:82px;border-radius:8px;background:#f1f1f4;font-size:13px;font-weight:700;color:#1d1d1f;text-decoration:none;margin:0 6px 6px 0}
+.sug.sg-aprovada{border-left:3px solid #1b7f3b}.sug.sg-reprovada{border-left:3px solid #c62828;opacity:.85}.sgst{margin-top:6px;font-size:12px;color:var(--mut)}.tag.sgt-pendente{background:#eef0f3;color:#555}.tag.sgt-aprovada{background:#e3f4e6;color:#1b6e2d}.tag.sgt-reprovada{background:#fde2e1;color:#a11}
 </style>
 <style>
 /* Rev. 10: campos de data e hora no iPhone ficavam mais largos que o quadro */
@@ -282,8 +283,23 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
   <div class="who" id="muWho"></div>
   <button type="button" id="btnPrefs">⚙ Configurações</button>
   <button type="button" id="btnEmails" hidden>✉ E-mails automáticos</button>
+  <button type="button" id="btnSug">💡 Sugestões</button>
   <button type="button" id="btnTrocar">🔑 Trocar minha senha</button>
   <button type="button" id="btnSair">↩ Sair</button>
+</div>
+<div class="modal" id="sgPainel" hidden>
+  <div class="mbox adm" role="dialog" aria-modal="true">
+    <button class="fechar" type="button" id="sgFechar" aria-label="Fechar">×</button>
+    <h3>💡 Sugestões de melhoria do app</h3>
+    <span class="hint" id="sgAjuda"></span>
+    <label class="f" style="margin-top:10px">Tela ou assunto <span class="hint">(opcional)</span><input id="sugTela" maxlength="200" placeholder="ex.: Painel · registro avulso · PDF da LVI"></label>
+    <label class="f" style="margin-top:8px">Sugestão<textarea maxlength="4000" id="sugTexto" placeholder="Descreva o que poderia mudar ou melhorar"></textarea></label>
+    <div class="row" style="gap:8px;align-items:center"><button class="btn sm" type="button" id="sugSalvar">Enviar sugestão</button><span class="hint" id="sugMsg"></span></div>
+    <div class="row" style="gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap"><h4 style="margin:0;flex:1" id="sgTit">Minhas sugestões</h4>
+      <select id="sgFiltro" style="width:auto"><option value="">Todas</option><option value="pendente">Pendentes</option><option value="aprovada">Aprovadas</option><option value="reprovada">Reprovadas</option></select>
+      <button class="btn sec sm" type="button" id="sugCopiar" hidden>Copiar as pendentes</button></div>
+    <div id="sugLista" style="margin-top:8px"></div>
+  </div>
 </div>
 <div class="modal" id="emPainel" hidden>
   <div class="mbox adm" role="dialog" aria-modal="true">
@@ -393,7 +409,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
       <button type="button" data-aba="teste">🧪 Modo teste</button>
       <button type="button" data-aba="listas">📋 Listas do formulário</button>
       <button type="button" data-aba="usuarios">👤 Usuários</button>
-      <button type="button" data-aba="sug">💬 Sugestões</button>
       <button type="button" data-aba="excl">🗑 LVIs excluídas</button>
       <button type="button" data-aba="aud">🛡 Registro de ações</button>
     </nav>
@@ -447,15 +462,6 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
         <label class="f" style="flex:1;min-width:180px">Busca<input id="audBusca" placeholder="usuário, ação, código…"></label>
       </div>
       <div id="audLista" style="margin-top:8px"></div>
-    </div>
-    <div class="abasec" data-aba="sug" id="secSug">
-      <h4>Sugestões de alteração</h4>
-      <span class="hint">Anote o que quer mudar no site. Fica guardado no banco, só para administradores.</span>
-      <label class="f" style="margin-top:8px">Tela / perfil<input id="sugTela" placeholder="ex.: Painel visto pela executora"></label>
-      <label class="f" style="margin-top:8px">Sugestão<textarea maxlength="4000" id="sugTexto" placeholder="Descreva a alteração"></textarea></label>
-      <div class="row"><button class="btn sm" type="button" id="sugSalvar">Salvar sugestão</button><button class="btn sec sm" type="button" id="sugCopiar">Copiar as pendentes</button><label class="chk hint" style="display:flex;align-items:center;gap:6px"><input type="checkbox" id="sugVerTodas" style="width:auto;margin:0"> mostrar resolvidas</label></div>
-      <p class="hint" id="sugMsg"></p>
-      <div id="sugLista"></div>
     </div>
   </div>
 </div>
@@ -674,7 +680,7 @@ $("#lEsqueci").addEventListener("click", async () => {
 // Rev. 10: vindo do menu da LVI / avulso (?abrir=prefs|emails|senha), abre a opção quando o perfil estiver carregado
 { const ab = new URLSearchParams(location.search).get("abrir");
   if (ab) { let n = 0; const t = setInterval(() => { if (PERFIL || ++n > 40) { clearInterval(t); history.replaceState(null, "", location.pathname + location.hash);
-    if (!PERFIL) return; const b = { prefs: "#btnPrefs", emails: "#btnEmails", senha: "#btnTrocar" }[ab]; if (b && $(b) && !$(b).hidden) $(b).click(); } }, 250); } }
+    if (!PERFIL) return; const b = { prefs: "#btnPrefs", emails: "#btnEmails", senha: "#btnTrocar", sug: "#btnSug" }[ab]; if (b && $(b) && !$(b).hidden) $(b).click(); } }, 250); } }
 $("#btnTrocar").addEventListener("click", () => { $("#menuUsr").hidden = true; if (!sb || !navigator.onLine) { alert("Para trocar a senha é preciso estar conectado à internet."); return; } mostrarSenha("troca"); });
 $("#sCancelar").addEventListener("click", () => { $("#boxSenha").hidden = true; });
 $("#fSenha").addEventListener("submit", async (e) => {
@@ -1251,23 +1257,25 @@ async function abrirObs(id, semHistorico){
     ["Inspetor", esc(x.inspetor || lv?.inspetor || "—")], ["Encarregado", esc(x.encarregado || lv?.encarregado || "—")]];
   const fotosBox = (lista, rot, k) => lista?.length ? `<div class="card"><b>${rot}</b><div class="fts" data-ft="${k}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${lista.map(() => `<div style="width:96px;height:96px;background:#eee;border-radius:6px"></div>`).join("")}</div></div>` : "";
   const hist = h.length ? h.map(linhaHist).join("") : `<div class="hint">Ainda não há atualizações nesta OBS.</div>`;
-  ov.innerHTML = `<div class="rtop"><button type="button" data-regfechar>‹ Voltar</button><b>${esc(x.codigo)}</b><button type="button" data-obsimp>🖨 PDF</button></div>
+  ov.innerHTML = `<div class="rtop"><button type="button" data-regfechar>‹ Voltar</button><b>${esc(x.codigo)}</b></div>
     <div class="ro"><span>👁 Registro da OBS · somente leitura</span>${aberto(x) || pendente(x) ? `<button class="btn sm" type="button" data-obstrat>💬 Encerrar ou enviar mensagem</button>` : ""}</div>
     <div class="wrap">
-      <div class="prhead"><div class="lg">JGP</div><div><b>Registro de OBS · SST</b><br><span>${esc(x.projeto || lv?.projeto || "SP-123")} · gerado em ${new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} por ${esc(PERFIL?.nome || "")}</span></div></div>
-      <div class="card${x.status === "Encerrada" ? " enc" : ""}"><div class="kv">${kv.map(([k, v]) => `<i>${k}</i><span>${v}</span>`).join("")}</div>
+      <div class="prhead"><div class="lg">JGP</div><div><b class="prtit">Registro de OBS · SST</b><br><span>${esc(x.projeto || lv?.projeto || "SP-123")} · gerado em ${new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} por ${esc(PERFIL?.nome || "")}</span></div></div>
+      <div class="card${x.status === "Encerrada" ? " enc" : ""}"><div class="kv">${kv.map(([k, v]) => `<i${k === "Situação" ? " data-sit" : ""}>${k}</i><span${k === "Situação" ? " data-sit" : ""}>${v}</span>`).join("")}</div>
         ${lv ? `<div style="margin-top:8px"><button class="btn sec sm" type="button" data-obslv="${esc(lv.id)}">Abrir ${x.tipo_inspecao === "IA" ? "o registro avulso" : "a LVI"} de origem</button></div>` : ""}</div>
+      <div class="card obspdf"><b>Gerar PDF</b><div class="row" style="gap:8px;margin-top:8px;flex-wrap:wrap"><button class="btn sec sm" type="button" data-obsimp="ini">📄 Registro inicial</button><button class="btn sec sm" type="button" data-obsimp="hist">📄 Registro com histórico</button></div>
+        <span class="hint" style="display:block;margin-top:6px">Inicial: a OBS como foi emitida, sem as atualizações. Com histórico: inclui a situação atual e todas as atualizações até o encerramento.</span></div>
       <div class="card"><b>Apontamento e sugestão de correção</b><div class="txt" style="margin-top:6px">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo || "")}` : `${esc(x.item || "")} · ${esc(x.grupo || "")} — ${esc(x.pergunta || "")}`}</div>
         <div class="txt"><b>Descrição</b> ${esc(x.descricao || "—")}</div>${x.sugestao ? `<div class="txt"><b>Sugestão de correção</b> ${esc(x.sugestao)}</div>` : ""}${x.acoes ? `<div class="txt"><b>Ações</b> ${esc(x.acoes)}</div>` : ""}</div>
       ${fotosBox(x.fotos, "Fotos do desvio", "f")}${fotosBox(x.fotos_correcao, "Fotos da correção", "c")}
-      <div class="card"><b>Histórico de atualizações</b> <small style="color:var(--mut)">· mais recentes primeiro</small>
+      <div class="card histcard"><b>Histórico de atualizações</b> <small style="color:var(--mut)">· mais recentes primeiro</small>
         <div class="hist" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${hist}
           <div class="ev sup"><div class="q"><b>OBS emitida</b> · ${quando(x.criada_em)}</div>Emitida na ${x.tipo_inspecao === "IA" ? "inspeção avulsa" : "LVI"} ${esc(lv?.codigo || "")}${x.inspetor ? " por " + esc(x.inspetor) : ""}.</div></div></div>
     </div>`;
   document.body.appendChild(ov); document.body.style.overflow = "hidden";
   if (!semHistorico) history.pushState({ reg: "obs" + id }, "", location.href);
   ov.querySelector("[data-obstrat]")?.addEventListener("click", () => abrirTratativa(id));
-  ov.querySelector("[data-obsimp]").addEventListener("click", () => imprimirObs(ov));
+  ov.querySelectorAll("[data-obsimp]").forEach((b) => b.addEventListener("click", () => imprimirObs(ov, b.dataset.obsimp)));
   ov.querySelector("[data-obslv]")?.addEventListener("click", (e) => abrirRegistro(e.currentTarget.dataset.obslv));
   // fotos e anexos (links temporários)
   for (const [k, lista] of [["f", x.fotos], ["c", x.fotos_correcao]]) {
@@ -1283,9 +1291,11 @@ async function abrirObs(id, semHistorico){
   }
 }
 // "PDF" do registro da OBS: imprime só a ficha (no celular, Compartilhar › Salvar em Arquivos / PDF)
-function imprimirObs(ov){
-  document.body.classList.add("imprObs"); ov.classList.add("imprimir");
-  const fim = () => { document.body.classList.remove("imprObs"); ov.classList.remove("imprimir"); removeEventListener("afterprint", fim); };
+function imprimirObs(ov, modo){
+  const ini = modo === "ini", tit = ov.querySelector(".prtit");
+  if (tit) tit.textContent = ini ? "Registro inicial de OBS · SST" : "Registro de OBS com histórico · SST";
+  document.body.classList.add("imprObs"); document.body.classList.toggle("imprIni", ini); ov.classList.add("imprimir");
+  const fim = () => { document.body.classList.remove("imprObs", "imprIni"); ov.classList.remove("imprimir"); removeEventListener("afterprint", fim); };
   addEventListener("afterprint", fim); setTimeout(() => window.print(), 50);
 }
 function cartaoNC(x){
@@ -1743,8 +1753,8 @@ function abrirAdm(foco){
   $("#simEmpresa").innerHTML = emps.map((v) => `<option${v === SIM?.empresa ? " selected" : ""}>${esc(v)}</option>`).join("");
   $("#simPapel").value = SIM?.papel || ""; $("#simEmpBox").hidden = $("#simPapel").value !== "executora";
   $("#admPainel").hidden = false; document.body.style.overflow = "hidden";
-  carregarSugestoes(); carregarListasAdm(); carregarExcluidas(); carregarAuditoria();
-  abaAdm(foco === "sug" ? "sug" : (() => { try { return sessionStorage.getItem("lvsst_aba_adm"); } catch { return null; } })() || "sim");
+  carregarListasAdm(); carregarExcluidas(); carregarAuditoria();
+  abaAdm((() => { try { const a = sessionStorage.getItem("lvsst_aba_adm"); return a === "sug" ? null : a; } catch { return null; } })() || "sim");
   if (foco === "sug") { const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" }; if (SIM?.papel && !$("#sugTela").value) $("#sugTela").value = "Tela inicial · visão " + rot[SIM.papel] + (SIM.papel === "executora" ? " (" + SIM.empresa + ")" : ""); setTimeout(() => $("#sugTexto").focus(), 50); }
 }
 /* ---------- Rev. 10: Admin › E-mails ---------- */
@@ -1827,39 +1837,70 @@ $("#simAplicar").addEventListener("click", () => {
 });
 document.addEventListener("click", (e) => {
   if (e.target.id === "simSair") aplicarSim(null);
-  else if (e.target.id === "simSug") abrirAdm("sug");
+  else if (e.target.id === "simSug") { const rot = { inspetor: "Inspetor", consulta: "Consulta", executora: "Executora" }; abrirSugestoes(SIM?.papel ? "Tela inicial · visão " + (rot[SIM.papel] || SIM.papel) : ""); }
   else if (simulando() && e.target.closest("#acoes a")) { if (!confirm("Você está simulando outro perfil. A LV abre de verdade, com o seu usuário de administrador. Continuar?")) e.preventDefault(); }
 });
-// sugestões (tabela "sugestoes", só admin)
+// Rev. 10 · sugestões no menu do usuário: cada um vê as suas; o admin vê todas e aprova ou reprova
+// (reprovada some para o autor 10 dias depois da avaliação; o banco já filtra)
 let SUGS = [];
+const SG_ROT = { pendente: "Pendente", aprovada: "✅ Aprovada", reprovada: "✕ Reprovada" };
+function abrirSugestoes(tela){
+  $("#menuUsr").hidden = true; $("#sgPainel").hidden = false; document.body.style.overflow = "hidden"; $("#sugMsg").textContent = "";
+  const adm = papel() === "admin";
+  $("#sgAjuda").textContent = adm ? "Você vê as sugestões de todos os usuários e decide: aprovada segue para as próximas revisões; reprovada aparece assim para quem sugeriu e some da lista dele 10 dias depois."
+    : "Sua sugestão fica registrada com o seu nome e vai para o administrador avaliar. Aqui você acompanha a situação de cada uma.";
+  $("#sgTit").textContent = adm ? "Todas as sugestões" : "Minhas sugestões";
+  $("#sugCopiar").hidden = !adm; if (tela) $("#sugTela").value = tela;
+  carregarSugestoes();
+}
 async function carregarSugestoes(){
+  $("#sugLista").innerHTML = `<p class="hint">Carregando…</p>`;
   const { data, error } = await sb.from("sugestoes").select("*").order("criado_em", { ascending: false }).limit(500);
   if (error) { $("#sugLista").innerHTML = `<p class="hint">Não foi possível carregar as sugestões: ${esc(amigavel(error))}</p>`; return; }
-  SUGS = data; listarSugestoes();
+  SUGS = data || []; listarSugestoes();
 }
 function listarSugestoes(){
-  const todas = $("#sugVerTodas").checked, l = SUGS.filter((x) => todas || !x.resolvida);
-  $("#sugLista").innerHTML = l.length ? l.map((x) => `<div class="sug${x.resolvida ? " ok" : ""}"><div class="q">${dataHoraBR(x.criado_em)} · ${esc(x.autor_nome || "")}${x.tela ? " · " + esc(x.tela) : ""}</div><div class="t">${esc(x.texto)}</div><button class="lnk" type="button" data-sugok="${x.id}">${x.resolvida ? "Reabrir" : "Marcar como resolvida"}</button> · <button class="lnk" type="button" data-sugdel="${x.id}" style="color:var(--nc)">Apagar</button></div>`).join("")
-    : `<p class="hint">${SUGS.length ? "Nenhuma sugestão pendente." : "Nenhuma sugestão anotada ainda."}</p>`;
+  const adm = papel() === "admin", f = $("#sgFiltro").value;
+  const l = SUGS.filter((x) => !f || (x.situacao || "pendente") === f);
+  const resta = (x) => { if (!x.avaliada_em) return ""; const d = 10 - Math.floor((Date.now() - new Date(x.avaliada_em)) / 864e5); return d > 0 ? ` · some da lista em ${d} dia${d === 1 ? "" : "s"}` : ""; };
+  $("#sugLista").innerHTML = l.length ? l.map((x) => { const st = x.situacao || "pendente", meu = x.autor_id === PERFIL.id;
+    return `<div class="sug sg-${st}"><div class="q">${dataHoraBR(x.criado_em)}${adm ? " · " + esc(x.autor_nome || "") : ""}${x.tela ? " · " + esc(x.tela) : ""}</div>
+      <div>${esc(x.texto)}</div>
+      <div class="sgst"><span class="tag sgt-${st}">${SG_ROT[st]}</span>${st !== "pendente" && x.avaliada_em ? `<small> em ${dataHoraBR(x.avaliada_em)}${x.avaliada_por_nome ? " por " + esc(x.avaliada_por_nome) : ""}${!adm && st === "reprovada" ? resta(x) : ""}</small>` : ""}</div>
+      ${x.motivo ? `<div class="hint">Comentário: ${esc(x.motivo)}</div>` : ""}
+      <div class="row" style="gap:6px;margin-top:6px;flex-wrap:wrap">${adm ? (st === "pendente"
+          ? `<button class="btn sm ok" type="button" data-sgav="aprovada" data-id="${x.id}">Aprovar</button><button class="btn sec sm" type="button" data-sgav="reprovada" data-id="${x.id}">Reprovar</button>`
+          : `<button class="btn sec sm" type="button" data-sgav="pendente" data-id="${x.id}">Voltar para pendente</button>`) : ""}
+        ${adm || (meu && st === "pendente") ? `<button class="btn sec sm" type="button" data-sgdel="${x.id}" style="color:var(--nc)">Apagar</button>` : ""}</div></div>`; }).join("")
+    : `<p class="hint">${SUGS.length ? "Nenhuma sugestão neste filtro." : adm ? "Nenhuma sugestão registrada ainda." : "Você ainda não enviou sugestões."}</p>`;
 }
-$("#sugVerTodas").addEventListener("change", listarSugestoes);
+$("#btnSug").addEventListener("click", () => abrirSugestoes());
+$("#sgFechar").addEventListener("click", () => { $("#sgPainel").hidden = true; document.body.style.overflow = ""; });
+$("#sgPainel").addEventListener("click", (e) => { if (e.target.id === "sgPainel") { $("#sgPainel").hidden = true; document.body.style.overflow = ""; } });
+$("#sgFiltro").addEventListener("change", listarSugestoes);
 $("#sugSalvar").addEventListener("click", async () => {
   const texto = $("#sugTexto").value.trim(); if (!texto) { $("#sugMsg").textContent = "Escreva a sugestão."; return; }
-  $("#sugSalvar").disabled = true; $("#sugMsg").textContent = "Salvando…";
-  const { error } = await sb.from("sugestoes").insert({ tela: $("#sugTela").value.trim() || null, texto, autor_nome: PERFIL.nome });
+  $("#sugSalvar").disabled = true; $("#sugMsg").textContent = "Enviando…";
+  const { error } = await sb.from("sugestoes").insert({ tela: $("#sugTela").value.trim() || null, texto, autor_id: PERFIL.id, autor_nome: PERFIL.nome });
   $("#sugSalvar").disabled = false;
-  if (error) { $("#sugMsg").textContent = "Não foi possível salvar: " + amigavel(error); return; }
-  $("#sugTexto").value = ""; $("#sugMsg").textContent = "Sugestão salva."; carregarSugestoes();
+  if (error) { $("#sugMsg").textContent = "Não foi possível enviar: " + amigavel(error); return; }
+  $("#sugTexto").value = ""; $("#sugTela").value = ""; $("#sugMsg").textContent = "Sugestão enviada."; carregarSugestoes();
 });
 $("#sugLista").addEventListener("click", async (e) => {
-  const ok = e.target.closest("[data-sugok]"), del = e.target.closest("[data-sugdel]");
-  if (ok) { const x = SUGS.find((s) => s.id === Number(ok.dataset.sugok)); const { error } = await sb.from("sugestoes").update({ resolvida: !x.resolvida }).eq("id", x.id); if (error) alert(amigavel(error)); else carregarSugestoes(); }
-  if (del) { if (!confirm("Apagar esta sugestão?")) return; const { error } = await sb.from("sugestoes").delete().eq("id", Number(del.dataset.sugdel)); if (error) alert(amigavel(error)); else carregarSugestoes(); }
+  const av = e.target.closest("[data-sgav]"), del = e.target.closest("[data-sgdel]");
+  if (av) {
+    const st = av.dataset.sgav; let motivo = null;
+    if (st === "reprovada") { motivo = prompt("Motivo da reprovação (opcional; aparece para quem sugeriu):", ""); if (motivo === null) return; motivo = motivo.trim() || null; }
+    const upd = st === "pendente" ? { situacao: "pendente", avaliada_em: null, avaliada_por_nome: null, motivo: null } : { situacao: st, avaliada_em: new Date().toISOString(), avaliada_por_nome: PERFIL.nome, motivo };
+    const { error } = await sb.from("sugestoes").update(upd).eq("id", Number(av.dataset.id));
+    if (error) alert(amigavel(error)); else carregarSugestoes();
+  }
+  if (del) { if (!confirm("Apagar esta sugestão?")) return; const { error } = await sb.from("sugestoes").delete().eq("id", Number(del.dataset.sgdel)); if (error) alert(amigavel(error)); else carregarSugestoes(); }
 });
 $("#sugCopiar").addEventListener("click", async () => {
-  const p = SUGS.filter((x) => !x.resolvida);
+  const p = SUGS.filter((x) => (x.situacao || "pendente") === "pendente");
   if (!p.length) { $("#sugMsg").textContent = "Não há sugestões pendentes."; return; }
-  const txt = p.map((x, i) => `${i + 1}. ${x.tela ? "[" + x.tela + "] " : ""}${x.texto}`).join("\n");
+  const txt = p.map((x, i) => `${i + 1}. ${x.tela ? "[" + x.tela + "] " : ""}${x.texto} (${x.autor_nome || ""})`).join("\n");
   try { await navigator.clipboard.writeText(txt); $("#sugMsg").textContent = `${p.length} sugest${p.length === 1 ? "ão copiada" : "ões copiadas"}. É só colar na conversa com o Claude.`; }
   catch { prompt("Copie o texto:", txt); }
 });
