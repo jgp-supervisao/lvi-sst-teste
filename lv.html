@@ -207,11 +207,11 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="res">
       <div><b id="rC">0</b><span>C · Conforme</span></div>
       <div><b id="rCI">0</b><span>CI · Correção imediata</span></div>
-      <div><b id="rNC">0</b><span>NC · Não conforme</span></div>
+      <div><b id="rNC">0</b><span>OBS · Não conforme</span></div>
       <div><b id="rNA">0</b><span>NA · Não aplicável</span></div>
       <div class="pct"><b id="rPct">—</b><span>Conformidade</span></div>
     </div>
-    <p class="hint" style="margin:8px 0 0">Todas as perguntas começam como NA: marque só o que se aplica. Conformidade = (C + 0,5 × CI) ÷ (C + CI + NC) × 100; itens NA e NI (não inspecionado) não entram no cálculo.</p>
+    <p class="hint" style="margin:8px 0 0">Todas as perguntas começam como NA: marque só o que se aplica. Conformidade = (C + 0,5 × CI) ÷ (C + CI + OBS) × 100; itens NA e NI (não inspecionado) não entram no cálculo.</p>
   </section>
   <section class="card" id="reinspCard" hidden></section>
   <section class="card" id="temasCard"></section>
@@ -1157,7 +1157,7 @@ function montarGrupos(){
         <div class="q" id="q${k.replace(".","_")}">
           <div class="t"><span class="n">${k}</span><span>${esc(t)}</span></div>
           <div class="vrf" id="v${k.replace(".","_")}"></div>
-          <div class="seg">${["C","NC","NA","CI","NI"].map((v) => `<button type="button" data-k="${k}" data-v="${v}" title="${({ C: "Conforme", NC: "Não conforme (OBS)", NA: "Não aplicável", CI: "Correção imediata", NI: "Não inspecionado" })[v]}">${v}</button>`).join("")}</div>
+          <div class="seg">${["C","NC","NA","CI","NI"].map((v) => `<button type="button" data-k="${k}" data-v="${v}" title="${({ C: "Conforme", NC: "Não conforme: gera OBS", NA: "Não aplicável", CI: "Correção imediata", NI: "Não inspecionado" })[v]}">${v === "NC" ? "OBS" : v}</button>`).join("")}</div>
           <div class="gh" id="g${k.replace(".","_")}"></div>
           <div class="detw" id="d${k.replace(".","_")}"></div>
         </div>`; }).join("")}
@@ -1192,7 +1192,7 @@ function pintar(k){
   const vb = document.getElementById("v" + k_); if (vb) { vb.innerHTML = vs.map(([v, i]) => htmlVerif(v, i)).join(""); ligarVerif(vb); }
   const gb = document.getElementById("g" + k_); if (gb) gb.innerHTML = ghostHTML(k);
   const d = document.getElementById("d" + k_);
-  if (r.mantida) d.innerHTML = `<div class="det"><b>OBS mantida (${esc(r.mantidaCod || "")}).</b> A resposta fica NC e a OBS anterior continua em aberto, com o registro desta verificação. Não é criada OBS nova.</div>`;
+  if (r.mantida) d.innerHTML = `<div class="det"><b>OBS mantida (${esc(r.mantidaCod || "")}).</b> A resposta fica OBS e a OBS anterior continua em aberto, com o registro desta verificação. Não é criada OBS nova.</div>`;
   else if (r.v === "NC") d.innerHTML = detNC(k, r);
   else if (r.v === "CI") d.innerHTML = detCI(k, r);
   else if (okOutros(k, r)) d.innerHTML = detOK(k, r);
@@ -1415,7 +1415,7 @@ function montarReinsp(){
     const todas = S.verif || [], outras = todas.map((v, i) => [v, i]).filter(([v]) => !v.item), nItem = todas.length - outras.length;
     c.hidden = false;
     c.innerHTML = `<h2>🔁 Reinspeção</h2>
-      <p class="hint">Base: <b>${esc(S.base.codigo)}</b> (${dataBR(S.base.data)}) · Local: <b>${esc(S.base.local || "")}</b>. As respostas da LVI anterior aparecem em <span class="ghtxt">cinza</span>: confirme com “Manter” (ou “Manter as respostas C/NA deste tema”) ou responda de novo. Nas NC e CI, escreva o texto de novo (o anterior aparece como referência) e anexe fotos novas.</p>
+      <p class="hint">Base: <b>${esc(S.base.codigo)}</b> (${dataBR(S.base.data)}) · Local: <b>${esc(S.base.local || "")}</b>. As respostas da LVI anterior aparecem em <span class="ghtxt">cinza</span>: confirme com “Manter” (ou “Manter as respostas C/NA deste tema”) ou responda de novo. Nas OBS e CI, escreva o texto de novo (o anterior aparece como referência) e anexe fotos novas.</p>
       <p class="hint">${todas.length ? `<b>${todas.length} OBS em aberto neste local</b> para verificar${nItem ? ` (${nItem} dentro das perguntas da LV)` : ""}. Para cada uma, marque Regularizada, Persiste ou Parcial, descreva e anexe foto.` : "Nenhuma OBS em aberto neste local."}</p>
       ${outras.length ? `<h3 class="sub">OBS em aberto fora das perguntas da LV (registros avulsos)</h3>${outras.map(([v, i]) => htmlVerif(v, i)).join("")}` : ""}`;
     ligarVerif(c);
@@ -1546,7 +1546,7 @@ function abrirFinalizar(){
   }
   mostrarFaltas = errs.length > 0; marcarSemResposta();
   sh.innerHTML = `<h3>Concluir LV</h3>
-    <div class="counts"><div><b>${c.C}</b><span>C</span></div><div><b>${c.CI}</b><span>CI</span></div><div><b>${c.NC}</b><span>NC</span></div><div><b>${c.NA}</b><span>NA</span></div>${c.NI ? `<div><b>${c.NI}</b><span>NI</span></div>` : ""}<div class="pct"><b>${fmtPct(conformidade(c))}</b><span>Conform.</span></div></div>
+    <div class="counts"><div><b>${c.C}</b><span>C</span></div><div><b>${c.CI}</b><span>CI</span></div><div><b>${c.NC}</b><span>OBS</span></div><div><b>${c.NA}</b><span>NA</span></div>${c.NI ? `<div><b>${c.NI}</b><span>NI</span></div>` : ""}<div class="pct"><b>${fmtPct(conformidade(c))}</b><span>Conform.</span></div></div>
     ${errs.length ? `<p><b>A LV ainda não pode ser concluída.</b> Complete os itens abaixo (toque para ir até o item). O rascunho continua salvo.</p><ul class="errs">${errs.map((x) => `<li><a data-ir="${esc(x.k)}">${esc(x.t)}</a></li>`).join("")}</ul>
       <div class="actions">${errs.some((x) => x.k !== "cab") ? `<button class="btn" id="mIr" type="button">Ir para o primeiro item pendente</button>` : ""}<button class="btn sec" id="mFechar" type="button">Voltar ao preenchimento</button><button class="btn sec" type="button" data-irinicio>Voltar ao painel</button></div>`
     : `<label class="f">Número da aplicação (#)<input id="mNum" type="number" min="1" inputmode="numeric" value="${S.final?.num || proximoNumeroLocal()}"></label>
@@ -2277,21 +2277,21 @@ async function gerarPDF(codigo){
   }
   font(10.5, "bold"); pdf.text("Resultado da inspeção", M, y); font(8, "normal", [140,140,145]); pdf.text(`${ATIVOS().length} itens`, M + 44, y); y += 3;
   const bw = (CW - 4*3) / 5;
-  [[c.C,"C · Conforme"],[c.CI,"CI · Correção imediata"],[c.NC,"NC · Não conforme"],[c.NA,"NA · Não aplicável"],[fmtPct(conformidade(c)),"Conformidade"]].forEach(([v, t], i) => {
+  [[c.C,"C · Conforme"],[c.CI,"CI · Correção imediata"],[c.NC,"OBS · Não conforme"],[c.NA,"NA · Não aplicável"],[fmtPct(conformidade(c)),"Conformidade"]].forEach(([v, t], i) => {
     const x = M + i*(bw + 3); const dark = i === 4;
     if (dark) { pdf.setFillColor(29,29,31); pdf.rect(x, y, bw, 15, "F"); } else { pdf.setDrawColor(221,221,224); pdf.setLineWidth(0.25); pdf.rect(x, y, bw, 15); }
     font(14, "bold", dark ? [255,255,255] : [29,29,31]); pdf.text(String(v), x + bw/2, y + 7.5, { align: "center" });
     font(6.5, "normal", dark ? [200,200,200] : [110,110,115]); pdf.text(t, x + bw/2, y + 12, { align: "center" });
   });
   y += 19;
-  font(7, "normal", [140,140,145]); pdf.text("Conformidade = (C + 0,5 × CI) ÷ (C + CI + NC) × 100. CI vale meio ponto; itens NA e NI não entram no cálculo.", M, y); y += 5;
+  font(7, "normal", [140,140,145]); pdf.text("Conformidade = (C + 0,5 × CI) ÷ (C + CI + OBS) × 100. CI vale meio ponto; itens NA e NI não entram no cálculo.", M, y); y += 5;
   y += 2;
   // legenda
   const pill = (v, x, yy) => {
     const cor = { C:[[227,244,230],[27,110,45]], NC:[[198,40,40],[255,255,255]], NA:[[236,236,238],[110,110,115]], CI:[[255,241,204],[138,90,0]], NI:[[231,236,251],[59,91,219]] }[v];
-    pdf.setFillColor(...cor[0]); pdf.roundedRect(x, yy - 3.2, 10, 4.4, 0.8, 0.8, "F"); font(7, "bold", cor[1]); pdf.text(v, x + 5, yy, { align: "center" });
+    pdf.setFillColor(...cor[0]); pdf.roundedRect(x, yy - 3.2, 10, 4.4, 0.8, 0.8, "F"); font(7, "bold", cor[1]); pdf.text(v === "NC" ? "OBS" : v, x + 5, yy, { align: "center" });
   };
-  let lx = M; [["C","Conforme"],["CI","Correção imediata"],["NC","Não conforme (OBS)"],["NA","Não aplicável"],["NI","Não inspecionado"]].forEach(([v, t]) => { pill(v, lx, y + 1); font(7.5, "normal", [110,110,115]); pdf.text(t, lx + 12, y + 1); lx += 14 + pdf.getTextWidth(t) + 4; });
+  let lx = M; [["C","Conforme"],["CI","Correção imediata"],["NC","Não conforme"],["NA","Não aplicável"],["NI","Não inspecionado"]].forEach(([v, t]) => { pill(v, lx, y + 1); font(7.5, "normal", [110,110,115]); pdf.text(t, lx + 12, y + 1); lx += 14 + pdf.getTextWidth(t) + 4; });
   y += 7;
 
   let nObs = 0;
@@ -2382,7 +2382,7 @@ async function gerarPDF(codigo){
     }
     { const r0 = S.r[its[0]?.k] || {}; garante((r0.v === "NC" || r0.v === "CI") ? 14 + 40 + ((r0.fotos || []).length ? 50 : 0) : 14); }   // não deixa o título do tema sozinho no fim da página
     font(9.5, "bold"); pdf.text(`${gi+1}. ${g}`, M, y + 3);
-    font(7, "normal", [140,140,145]); pdf.text(`C ${cg.C} · CI ${cg.CI} · NC ${cg.NC} · NA ${cg.NA}${cg.NI ? " · NI " + cg.NI : ""}`, W - M, y + 3, { align: "right" });
+    font(7, "normal", [140,140,145]); pdf.text(`C ${cg.C} · CI ${cg.CI} · OBS ${cg.NC} · NA ${cg.NA}${cg.NI ? " · NI " + cg.NI : ""}`, W - M, y + 3, { align: "right" });
     y += 5; pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.4); pdf.line(M, y, W - M, y); y += 1;
     for (const it of its) {
       const r = S.r[it.k];

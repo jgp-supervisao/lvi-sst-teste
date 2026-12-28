@@ -143,6 +143,9 @@ input,select{width:100%;font:inherit;font-size:15px;color:var(--ink);background:
 .pedidos b{flex:1}
 .ult{font-size:13px;background:#f6f7f9;border-radius:8px;padding:6px 9px;margin-top:6px;color:#333}
 .ult b{font-size:11px;text-transform:uppercase;letter-spacing:.3px;color:var(--mut);margin-right:4px}
+.obsov{z-index:56}
+.prhead{display:none}
+@media print{@page{size:A4;margin:14mm 12mm}body.imprObs{background:#fff}body.imprObs .prhead{display:flex;gap:10px;align-items:center;border-bottom:2px solid #1d1d1f;padding-bottom:8px;margin-bottom:10px;font-size:12px}body.imprObs .prhead .lg{background:#1d1d1f;color:#fff;font-weight:800;padding:10px 8px 4px;font-size:15px}body.imprObs .prhead b{font-size:16px}body.imprObs .rtop,body.imprObs .ro{display:none!important}body.imprObs .regov .card{box-shadow:none;border:1px solid #ddd}body.imprObs *{-webkit-print-color-adjust:exact;print-color-adjust:exact}body.imprObs>*:not(.imprimir){display:none!important}body.imprObs .regov.imprimir{position:static;overflow:visible}body.imprObs .rtop button,body.imprObs .ro button,body.imprObs [data-obslv]{display:none}body.imprObs .rtop,body.imprObs .ro{position:static}body.imprObs .regov,body.imprObs .regov .wrap,html:has(body.imprObs){background:#fff!important}body.imprObs .regov .wrap{max-width:none;padding:0}body.imprObs .card{break-inside:auto}body.imprObs .ev{break-inside:avoid}}
 .regov{position:fixed;inset:0;z-index:55;background:var(--bg);overflow:auto;-webkit-overflow-scrolling:touch}
 .regov .rtop{position:sticky;top:0;z-index:2;background:var(--ink);color:#fff;padding:10px 14px;display:flex;align-items:center;gap:10px}
 .regov .rtop b{flex:1;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -371,7 +374,7 @@ input[type=date]::-webkit-date-and-time-value,input[type=time]::-webkit-date-and
     <div class="filtros" style="padding:10px 14px 0" data-em="obs">
       <label class="f">Situação<select id="fStatus"><option value="__abertos">Em aberto</option><option value="__venc">Vencidos</option><option>Aberta</option><option>Em atendimento</option><option value="__pedidos">Pedidos aguardando avaliação</option><option>Encerramento solicitado</option><option>Prorrogação solicitada</option><option>Encerrada</option><option>Versão antiga</option><option value="">Todas</option></select></label>
       <label class="f">Criticidade<select id="fGrav"><option value="">Todas</option><option>Crítica</option><option>Alta</option><option>Média</option><option>Baixa</option></select></label>
-      <label class="f">Tipo<select id="fTipo"><option value="">NC e CI</option><option value="NC">NC</option><option value="CI">CI (correção imediata)</option><option value="RA">Registros de ação (avulso)</option></select></label>
+      <label class="f">Tipo<select id="fTipo"><option value="">OBS e CI</option><option value="NC">OBS</option><option value="CI">CI (correção imediata)</option><option value="RA">Registros de ação (avulso)</option></select></label>
     </div>
     <div class="rascbox" id="rascIA" hidden style="margin-top:10px"></div>
     <div class="corpo" id="listaDesv" style="margin-top:10px"></div>
@@ -827,7 +830,7 @@ async function desenharRascunhos(){
     box.innerHTML = `<h3 style="display:flex;align-items:center;gap:8px">📝 Meus rascunhos de ${k.nome} (${l.length})<span style="flex:1"></span><button class="btn sec sm" type="button" data-ratual>🔄 Atualizar</button></h3>${NUVEM_EM ? `<p class="hint" style="margin:-4px 0 6px">Atualizado às ${new Date(NUVEM_EM).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}</p>` : ""}
       <p class="hint">Visíveis só para você, em qualquer aparelho em que entrar com o seu login. São eliminados automaticamente ${RASC_DIAS} dias depois da última alteração.</p>
       ${tipo === "LV" ? `<div class="row" style="margin:6px 0 8px"><a class="btn sm" href="lv.html?lote=1">📤 Concluir e enviar em lote</a></div>` : ""}
-      ${l.map((st) => `<div class="ritem"><div class="rt"><b>${esc(rascTitulo(st))}</b>${tipo === "LV" ? (() => { const n = Object.values(st.r || {}).filter((r) => r.v && r.v !== "NA").length; return n ? `${n} resposta${n === 1 ? "" : "s"} C/NC/CI` : "só NA até agora"; })() : `${(st.a || []).length} apontamento(s)`}${st.alterado ? ` · alterado ${dataHoraBR(st.alterado)}` : ""} · <span class="exp">${rascExpira(st)}</span>${pendenteNuvem(tipo, st) ? ' · <span class="pend">⏳ ainda não enviado à sua conta</span>' : ' · <span class="nok">✅ na sua conta</span>'}</div>
+      ${l.map((st) => `<div class="ritem"><div class="rt"><b>${esc(rascTitulo(st))}</b>${tipo === "LV" ? (() => { const n = Object.values(st.r || {}).filter((r) => r.v && r.v !== "NA").length; return n ? `${n} resposta${n === 1 ? "" : "s"} C/OBS/CI` : "só NA até agora"; })() : `${(st.a || []).length} apontamento(s)`}${st.alterado ? ` · alterado ${dataHoraBR(st.alterado)}` : ""} · <span class="exp">${rascExpira(st)}</span>${pendenteNuvem(tipo, st) ? ' · <span class="pend">⏳ ainda não enviado à sua conta</span>' : ' · <span class="nok">✅ na sua conta</span>'}</div>
         <a class="btn sm" href="${k.pagina}?rascunho=${encodeURIComponent(st.id)}">Continuar</a>
         <button class="ico" type="button" data-rdel="${tipo}|${esc(st.id)}" title="Excluir rascunho" aria-label="Excluir rascunho">🗑</button></div>`).join("")}`;
   }
@@ -1196,11 +1199,11 @@ async function abrirRegistro(id, semHistorico){
   if (!ia) {
     const grupos = new Map();
     for (const r of lv.respostas || []) { const k = r.grupo_num || 0; if (!grupos.has(k)) grupos.set(k, { nome: r.grupo, itens: [] }); grupos.get(k).itens.push(r); }
-    corpo = `<div class="card"><b>Resultado</b><div class="kv" style="margin-top:6px"><i>Conformidade</i><span>${lv.conformidade == null ? "—" : String(lv.conformidade).replace(".", ",") + "%"} · C ${lv.qtd_c} · CI ${lv.qtd_ci} · NC ${lv.qtd_nc} · NA ${lv.qtd_na}</span></div></div>`
+    corpo = `<div class="card"><b>Resultado</b><div class="kv" style="margin-top:6px"><i>Conformidade</i><span>${lv.conformidade == null ? "—" : String(lv.conformidade).replace(".", ",") + "%"} · C ${lv.qtd_c} · CI ${lv.qtd_ci} · OBS ${lv.qtd_nc} · NA ${lv.qtd_na}</span></div></div>`
       + [...grupos.entries()].sort((a, b) => a[0] - b[0]).map(([n, g]) => {
         const cg = {}; g.itens.forEach((i) => { cg[i.resposta] = (cg[i.resposta] || 0) + 1; });
         return `<div class="card"><div style="display:flex;justify-content:space-between;gap:8px"><b>${n}. ${esc(g.nome || "")}</b><small style="color:var(--mut)">${Object.entries(cg).map(([k, v]) => k + " " + v).join(" · ")}</small></div>
-          ${g.itens.map((i) => `<div class="q"><span>${esc(i.item)} ${esc(i.pergunta || "")}</span><span class="pil ${esc(i.resposta)}">${esc(i.resposta)}</span></div>
+          ${g.itens.map((i) => `<div class="q"><span>${esc(i.item)} ${esc(i.pergunta || "")}</span><span class="pil ${esc(i.resposta)}">${i.resposta === "NC" ? "OBS" : esc(i.resposta)}</span></div>
             ${i.resposta === "NC" || i.resposta === "CI" ? `<div class="det${ncs.find((n) => n.item === i.item)?.status === "Encerrada" ? " enc" : ""}">${obsLink(ncs.find((n) => n.item === i.item))}${i.descricao ? `<b>Descrição:</b> ${esc(i.descricao)}<br>` : ""}${i.sugestao ? `<b>Sugestão de correção:</b> ${esc(i.sugestao)}<br>` : ""}${i.acoes ? `<b>Ações corretivas:</b> ${esc(i.acoes)}<br>` : ""}${i.gravidade ? `<b>Gravidade:</b> ${esc(i.gravidade)}` : ""}${i.prazo_dias != null ? ` · <b>Prazo:</b> ${esc(i.prazo_dias)} dia(s)` : ""}${fotos(i.fotos)}${fotos(i.fotos_correcao)}</div>` : ""}`).join("")}</div>`;
       }).join("");
   } else {
@@ -1219,14 +1222,72 @@ async function abrirRegistro(id, semHistorico){
   const ed = ov.querySelector("[data-regeditar]");
   if (ed) ed.onclick = () => { if (confirm(`Reabrir ${lv.codigo} para correção? Ao concluir de novo, sai uma nova revisão do documento (e o e-mail da revisão).`)) location.href = `${ia ? "avulso.html" : "lv.html"}?editar=${encodeURIComponent(lv.id)}`; };
 }
-function fecharRegistro(){ const ov = document.querySelector(".regov"); if (ov) { ov.remove(); document.body.style.overflow = ""; } }
+function fecharRegistro(){ const l = document.querySelectorAll(".regov"), ov = l[l.length - 1]; if (ov) { ov.remove(); if (l.length === 1) document.body.style.overflow = ""; } }
 addEventListener("popstate", () => fecharRegistro());
 document.addEventListener("click", (e) => {
   if (e.target.closest("[data-regfechar]")) { history.state?.reg ? history.back() : fecharRegistro(); return; }
   if (e.target.closest("button,a,input,select,label,img,[data-trat]")) return;
-  const nc = e.target.closest("[data-ncid]"); if (nc) { abrirTratativa(Number(nc.dataset.ncid)); return; }
+  const nc = e.target.closest("[data-ncid]"); if (nc) { abrirObs(Number(nc.dataset.ncid)); return; }   // Rev. 10: abre o registro da OBS
   const rg = e.target.closest("[data-reg]"); if (rg && !LOTE) { abrirRegistro(rg.dataset.reg); }
 });
+
+/* Rev. 10 · registro da OBS (somente leitura): dados, apontamento, fotos e histórico até o encerramento (mais recentes primeiro) */
+async function abrirObs(id, semHistorico){
+  const x = DADOS.nc.find((r) => r.id === id); if (!x) return;
+  document.querySelector(".obsov")?.remove();
+  const ov = document.createElement("div"); ov.className = "regov obsov";
+  const lv = DADOS.lv.find((l) => l.id === x.lv_id);
+  const sp = situacaoPrazo(x.prazo_limite);
+  const h = (TRAT.get(x.id) || []).slice().sort((a, b) => String(b.criado_em).localeCompare(String(a.criado_em)));
+  const quando = (d) => d ? new Date(d).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "—";
+  const kv = [["Código", `<b>${esc(x.codigo)}</b>`], ["Situação", `<span class="tag ${esc(String(x.status).split(" ")[0])}">${esc(x.status)}</span>`],
+    ["Tipo", x.tipo === "CI" ? "Correção imediata (CI)" : x.tipo === "RA" ? "Registro de ação em campo (sem pendência)" : "OBS"],
+    ...(x.gravidade ? [["Gravidade", esc(x.gravidade)]] : []),
+    ...(x.tipo === "NC" ? [["Prazo", `${x.prazo_dias != null ? x.prazo_dias + " dia(s) úteis · " : ""}até ${x.prazo_limite ? dataBR(x.prazo_limite) : "—"}${aberto(x) ? ` · <span class="tag${vencida(x) ? " venc" : ""}">${esc(sp.txt)}</span>` : ""}`]] : []),
+    ["Origem", `${x.tipo_inspecao === "IA" ? "Registro avulso" : "LVI"} ${esc(lv?.codigo || "")}`],
+    ["Emitida em", quando(x.criada_em)], ["Inspeção", `${dataBR(x.data)}${x.hora ? " " + String(x.hora).slice(0, 5) : ""}`],
+    ["Projeto", esc(x.projeto || lv?.projeto || "—")], ["Executora", esc(x.executora || lv?.executora || "—")], ["Atividade", esc(x.atividade || lv?.atividade || "—")],
+    ["Local", esc([x.local, x.km ? "km " + x.km : "", x.sentido].filter(Boolean).join(" · ") || "—")],
+    ["Inspetor", esc(x.inspetor || lv?.inspetor || "—")], ["Encarregado", esc(x.encarregado || lv?.encarregado || "—")]];
+  const fotosBox = (lista, rot, k) => lista?.length ? `<div class="card"><b>${rot}</b><div class="fts" data-ft="${k}" style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">${lista.map(() => `<div style="width:96px;height:96px;background:#eee;border-radius:6px"></div>`).join("")}</div></div>` : "";
+  const hist = h.length ? h.map(linhaHist).join("") : `<div class="hint">Ainda não há atualizações nesta OBS.</div>`;
+  ov.innerHTML = `<div class="rtop"><button type="button" data-regfechar>‹ Voltar</button><b>${esc(x.codigo)}</b><button type="button" data-obsimp>🖨 PDF</button></div>
+    <div class="ro"><span>👁 Registro da OBS · somente leitura</span>${aberto(x) || pendente(x) ? `<button class="btn sm" type="button" data-obstrat>💬 Encerrar ou enviar mensagem</button>` : ""}</div>
+    <div class="wrap">
+      <div class="prhead"><div class="lg">JGP</div><div><b>Registro de OBS · SST</b><br><span>${esc(x.projeto || lv?.projeto || "SP-123")} · gerado em ${new Date().toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" })} por ${esc(PERFIL?.nome || "")}</span></div></div>
+      <div class="card${x.status === "Encerrada" ? " enc" : ""}"><div class="kv">${kv.map(([k, v]) => `<i>${k}</i><span>${v}</span>`).join("")}</div>
+        ${lv ? `<div style="margin-top:8px"><button class="btn sec sm" type="button" data-obslv="${esc(lv.id)}">Abrir ${x.tipo_inspecao === "IA" ? "o registro avulso" : "a LVI"} de origem</button></div>` : ""}</div>
+      <div class="card"><b>Apontamento e sugestão de correção</b><div class="txt" style="margin-top:6px">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo || "")}` : `${esc(x.item || "")} · ${esc(x.grupo || "")} — ${esc(x.pergunta || "")}`}</div>
+        <div class="txt"><b>Descrição</b> ${esc(x.descricao || "—")}</div>${x.sugestao ? `<div class="txt"><b>Sugestão de correção</b> ${esc(x.sugestao)}</div>` : ""}${x.acoes ? `<div class="txt"><b>Ações</b> ${esc(x.acoes)}</div>` : ""}</div>
+      ${fotosBox(x.fotos, "Fotos do desvio", "f")}${fotosBox(x.fotos_correcao, "Fotos da correção", "c")}
+      <div class="card"><b>Histórico de atualizações</b> <small style="color:var(--mut)">· mais recentes primeiro</small>
+        <div class="hist" style="display:flex;flex-direction:column;gap:8px;margin-top:8px">${hist}
+          <div class="ev sup"><div class="q"><b>OBS emitida</b> · ${quando(x.criada_em)}</div>Emitida na ${x.tipo_inspecao === "IA" ? "inspeção avulsa" : "LVI"} ${esc(lv?.codigo || "")}${x.inspetor ? " por " + esc(x.inspetor) : ""}.</div></div></div>
+    </div>`;
+  document.body.appendChild(ov); document.body.style.overflow = "hidden";
+  if (!semHistorico) history.pushState({ reg: "obs" + id }, "", location.href);
+  ov.querySelector("[data-obstrat]")?.addEventListener("click", () => abrirTratativa(id));
+  ov.querySelector("[data-obsimp]").addEventListener("click", () => imprimirObs(ov));
+  ov.querySelector("[data-obslv]")?.addEventListener("click", (e) => abrirRegistro(e.currentTarget.dataset.obslv));
+  // fotos e anexos (links temporários)
+  for (const [k, lista] of [["f", x.fotos], ["c", x.fotos_correcao]]) {
+    const box = ov.querySelector(`[data-ft="${k}"]`); if (!box || !lista?.length) continue;
+    try { const { data } = await sb.storage.from(BUCKET).createSignedUrls(lista, 3600);
+      box.innerHTML = (data || []).map((d) => d.signedUrl ? `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(d.signedUrl)}" alt="" style="width:96px;height:96px;object-fit:cover;border-radius:6px"></a>` : "").join(""); } catch {}
+  }
+  for (const t of h.filter((t) => t.anexos?.length)) {
+    const box = ov.querySelector(`[data-anx="${t.id}"]`); if (!box) continue;
+    try { const { data } = await sb.storage.from(BUCKET).createSignedUrls(t.anexos, 3600);
+      box.innerHTML = (data || []).map((d, i) => !d.signedUrl ? "" : /\.pdf$/i.test(t.anexos[i]) ? `<a class="btn sec sm" href="${esc(d.signedUrl)}" target="_blank" rel="noopener">📄 PDF ${i + 1}</a>`
+        : `<a href="${esc(d.signedUrl)}" target="_blank" rel="noopener"><img src="${esc(d.signedUrl)}" alt="" style="width:72px;height:72px;object-fit:cover;border-radius:6px"></a>`).join(" "); } catch {}
+  }
+}
+// "PDF" do registro da OBS: imprime só a ficha (no celular, Compartilhar › Salvar em Arquivos / PDF)
+function imprimirObs(ov){
+  document.body.classList.add("imprObs"); ov.classList.add("imprimir");
+  const fim = () => { document.body.classList.remove("imprObs"); ov.classList.remove("imprimir"); removeEventListener("afterprint", fim); };
+  addEventListener("afterprint", fim); setTimeout(() => window.print(), 50);
+}
 function cartaoNC(x){
   const admin = papel() === "admin";
   const prazo = x.tipo === "NC" && x.prazo_limite ? `<span class="tag${vencida(x) ? " venc" : ""}">${vencida(x) ? "Vencido · " : "Prazo "}${dataBR(x.prazo_limite)}</span>` : "";
@@ -1237,7 +1298,7 @@ function cartaoNC(x){
     <div class="meta">${PERTO && x._dist != null ? `<b>📍 a ${Math.round(x._dist)} m</b> · ` : ""}${cabecalho(x)}</div>
     <div class="perg">${x.tipo_inspecao === "IA" ? `Registro avulso · ${esc(x.grupo)}` : `${esc(x.item)} · ${esc(x.grupo)} — ${esc(x.pergunta)}`}</div>
     <div class="txt"><b>Descrição</b>${esc(x.descricao)}</div>
-    ${x.tipo === "NC" ? `<div class="txt"><b>${x.tipo_inspecao === "IA" ? "Recomendação de correção" : "Sugestão de correção"}</b>${esc(x.sugestao)}</div>` : `<div class="txt"><b>Ações corretivas</b>${esc(x.acoes)}</div>`}
+    ${x.tipo === "NC" ? `<div class="txt"><b>${x.tipo_inspecao === "IA" ? "Sugestão de correção" : "Sugestão de correção"}</b>${esc(x.sugestao)}</div>` : `<div class="txt"><b>Ações corretivas</b>${esc(x.acoes)}</div>`}
     ${ultimaTratativa(x)}
     <div class="fotos" id="fotos${x.id}"></div>
     <div class="acts">
@@ -1867,13 +1928,13 @@ $("#csvDesv").addEventListener("click", () => baixarCsv(`OBS_SP-123_${hojeISO()}
   ["codigo","Código da OBS"],["origem","Origem",(x)=>x.tipo_inspecao === "IA" ? "Registro avulso" : "LV"],["tipo","Tipo"],["status","Situação"],["codigo_lv","Código da inspeção"],
   ["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],["sentido","Sentido"],
   ["encarregado","Encarregado"],["inspetor","Inspetor"],["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["item","Item"],["grupo","Grupo / Tema"],
-  ["pergunta","Pergunta"],["descricao","Descrição"],["sugestao","Sugestão / Recomendação de correção"],["acoes","Ações corretivas (CI)"],["gravidade","Criticidade"],
+  ["pergunta","Pergunta"],["descricao","Descrição"],["sugestao","Sugestão / Sugestão de correção"],["acoes","Ações corretivas (CI)"],["gravidade","Criticidade"],
   ["prazo_dias","Prazo (dias)"],["prazo_limite","Prazo limite",(x)=>dataBR(x.prazo_limite)],["venc","Vencido",(x)=>vencida(x) ? "Sim" : ""],
   ["trat","Tratativas (histórico)",(x)=>(TRAT.get(x.id) || []).map((t) => `${dataHoraBR(t.criado_em)} · ${ROT_TRAT[t.tipo]} · ${t.usuario_nome || ""}: ${t.texto}${t.anexos?.length ? ` [${t.anexos.length} anexo(s)]` : ""}`).join(" || ")]])));
 $("#csvInsp").addEventListener("click", () => baixarCsv(`Inspecoes_SP-123_${hojeISO()}.csv`, csv(VIS.lv, [
   ["codigo","Código"],["tipo","Tipo",(x)=>x.tipo === "IA" ? "Registro avulso" : "LV"],["data","Data",(x)=>dataBR(x.data)],["hora","Hora",hora],["projeto","Projeto"],
   ["executora","Executora"],["atividade","Frente / Atividade"],["local","Local"],["km","Km"],["sentido","Sentido"],["encarregado","Encarregado"],["inspetor","Inspetor"],
-  ["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["qtd_c","C"],["qtd_ci","CI"],["qtd_nc","NC / apontamentos"],["qtd_na","NA"],
+  ["lat","Latitude",(x)=>num(x.lat)],["lon","Longitude",(x)=>num(x.lon)],["qtd_c","C"],["qtd_ci","CI"],["qtd_nc","OBS"],["qtd_na","NA"],
   ["conformidade","Conformidade (%)",(x)=>num(x.conformidade)],["obs","Observações gerais"]])));
 
 /* ---------- filtros: aplicam sozinhos ---------- */

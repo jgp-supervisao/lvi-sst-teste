@@ -92,7 +92,7 @@
         const obs = !!a.sugestao;
         const det = [p([t(`${obs ? "OBS" : "Registro de ação"} · Apontamento ${String(i + 1).padStart(2, "0")}`, { size: 18, bold: true, color: obs ? "C62828" : "3B5BDB" }), t(`   ${a.tema || ""}`, { size: 15, color: "6E6E73" })], { after: 40 })];
         const bloco = (rot, txt) => { if (txt) { det.push(p(t(rot, { size: 13, bold: true, color: "8C8C91" }), { after: 0 })); det.push(p(t(txt, { size: 17 }), { after: 60 })); } };
-        bloco("DESCRIÇÃO", a.descricao); bloco("RECOMENDAÇÃO DE CORREÇÃO", a.sugestao);
+        bloco("DESCRIÇÃO", a.descricao); bloco("SUGESTÃO DE CORREÇÃO", a.sugestao);
         if (obs) det.push(p([t("Criticidade: ", { size: 16, color: "6E6E73" }), t(a.gravidade || "—", { size: 16, bold: true }), t("     Prazo: ", { size: 16, color: "6E6E73" }), t(a.prazo || "—", { size: 16, bold: true })], { after: 40 }));
         else det.push(p(t("Registro de ação em campo · sem pendência", { size: 16, color: "3B5BDB" }), { after: 40 }));
         if (a.fotos?.length) det.push(p(a.fotos.slice(0, 3).flatMap((f, k) => k ? [t("  "), img(f, 196, 147)] : [img(f, 196, 147)]), { after: 40 }));
@@ -104,12 +104,12 @@
     if (d.temasFora) corpo.push(tabela([LARG], [new TableRow({ children: [cel(p([t("Temas aplicados: ", { size: 16, bold: true }), t(d.temasFora.aplicados + " · ", { size: 16 }), t("Não aplicados nesta inspeção: ", { size: 16, bold: true }), t(d.temasFora.fora, { size: 16 })], { after: 0 }), { w: LARG })] })]));
     // Resultado da inspeção
     corpo.push(p([t("Resultado da inspeção", { size: 22, bold: true }), t(`   ${d.total} itens`, { size: 16, color: "8C8C91" })], { before: 240, after: 80, keepNext: true }));
-    const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "NC · Não conforme"], [d.cont.NA, "NA · Não aplicável"], ...(d.cont.NI ? [[d.cont.NI, "NI · Não inspecionado"]] : []), [d.conf, "Conformidade"]];
+    const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "OBS · Não conforme"], [d.cont.NA, "NA · Não aplicável"], ...(d.cont.NI ? [[d.cont.NI, "NI · Não inspecionado"]] : []), [d.conf, "Conformidade"]];
     corpo.push(tabela(Array(5).fill(LARG / 5), [new TableRow({ children: caixas.map(([v, r], i) => cel([
       p(t(v, { size: 28, bold: true, color: i === caixas.length - 1 ? "FFFFFF" : "1D1D1F" }), { align: AlignmentType.CENTER, after: 0 }),
       p(t(r, { size: 13, color: i === caixas.length - 1 ? "C8C8C8" : "6E6E73" }), { align: AlignmentType.CENTER, after: 0 })
     ], { w: Math.floor(LARG / caixas.length), fill: i === caixas.length - 1 ? "1D1D1F" : undefined, va: VerticalAlign.CENTER })) })]));
-    corpo.push(p(t("Conformidade = (C + 0,5 × CI) ÷ (C + CI + NC) × 100. CI vale meio ponto; itens NA não entram no cálculo.", { size: 14, color: "8C8C91" }), { before: 60, after: 120 }));
+    corpo.push(p(t("Conformidade = (C + 0,5 × CI) ÷ (C + CI + OBS) × 100. CI vale meio ponto; itens NA não entram no cálculo.", { size: 14, color: "8C8C91" }), { before: 60, after: 120 }));
 
     // Rev7 · Reinspeção: verificação das OBS em aberto
     const SIT = { regularizada: ["Regularizada", "1B6E2D", "E3F4E6"], persiste: ["Persiste", "C62828", "FDE2E1"], parcial: ["Parcial", "8A5A00", "FFF1CC"] };
@@ -154,14 +154,14 @@
         corpo.push(p(t("", { size: 6 }), { after: 0 }));
         continue;
       }
-      corpo.push(p([t(`${g.n}. ${g.nome}`, { size: 20, bold: true }), t(`     C ${cg.C} · CI ${cg.CI} · NC ${cg.NC} · NA ${cg.NA}${cg.NI ? " · NI " + cg.NI : ""}`, { size: 14, color: "8C8C91" })], { before: 200, after: 60, keepNext: true }));
+      corpo.push(p([t(`${g.n}. ${g.nome}`, { size: 20, bold: true }), t(`     C ${cg.C} · CI ${cg.CI} · OBS ${cg.NC} · NA ${cg.NA}${cg.NI ? " · NI " + cg.NI : ""}`, { size: 14, color: "8C8C91" })], { before: 200, after: 60, keepNext: true }));
       const linhas = [];
       for (const it of g.itens) {
         const [fundo, letra] = COR[it.resposta] || ["FFFFFF", "1D1D1F"];
         linhas.push(new TableRow({ cantSplit: true, children: [
           cel(p(t(it.item, { size: 16, color: "6E6E73" }), { after: 0 }), { w: 760 }),
           cel(p(t(it.pergunta, { size: 17 }), { after: 0 }), { w: LARG - 760 - 1100 }),
-          cel(p(t(it.resposta || "—", { size: 16, bold: true, color: letra }), { align: AlignmentType.CENTER, after: 0 }), { w: 1100, fill: fundo, va: VerticalAlign.CENTER })
+          cel(p(t(it.resposta === "NC" ? "OBS" : (it.resposta || "—"), { size: 16, bold: true, color: letra }), { align: AlignmentType.CENTER, after: 0 }), { w: 1100, fill: fundo, va: VerticalAlign.CENTER })
         ] }));
         if (it.resposta === "NC" && it.mantida != null) {
           linhas.push(new TableRow({ cantSplit: true, children: [cel([

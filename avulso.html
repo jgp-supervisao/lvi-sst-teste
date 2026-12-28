@@ -791,7 +791,7 @@ function somaDias(iso, dias){
   return d.toISOString().slice(0,10); }
 function rotDias(n){ n = Number(n); const u = prazoUteis(); return `${n} dia${n === 1 ? "" : "s"}${u ? (n === 1 ? " útil" : " úteis") : ""}`; }
 function temaDe(a){ return a.tema === "Outros" ? (a.tema_outro || "").trim() : a.tema; }
-/* Rev7: com recomendação de correção o apontamento é OBS (segue para a executora);
+/* Rev7: com sugestão de correção o apontamento é OBS (segue para a executora);
    sem recomendação é um registro de ação em campo (nasce encerrado, não gera pendência). */
 const eObs = (a) => !!a.sug?.trim();
 function faltando(a){
@@ -1017,7 +1017,7 @@ function montarApontamentos(){
       <label class="f">Tema <span class="req">*</span><select data-c="tema"><option value="">Selecione</option>${TEMAS.map((t) => `<option${t===a.tema?" selected":""}>${esc(t)}</option>`).join("")}</select></label>
       <label class="f" data-w="tema_outro"${a.tema === "Outros" ? "" : " hidden"}>Qual tema? <span class="req">*</span><input data-c="tema_outro" value="${esc(a.tema_outro)}"></label>
       <label class="f">Descrição <span class="req">*</span><textarea maxlength="4000" data-c="desc">${esc(a.desc)}</textarea></label>
-      <label class="f">Recomendação de correção <span class="hint">(se for OBS)</span><textarea maxlength="4000" data-c="sug">${esc(a.sug)}</textarea></label>
+      <label class="f">Sugestão de correção <span class="hint">· preencha <b>só se for OBS</b> (gera pendência e prazo para a executora). Em branco, o apontamento fica como <b>registro de ação em campo</b>, sem OBS — por exemplo, uma boa prática ou uma correção já feita na hora.</span><textarea maxlength="4000" data-c="sug">${esc(a.sug)}</textarea></label>
       <div class="row2">
         <label class="f">Criticidade <span class="hint">(obrigatória se for OBS)</span><select data-c="grav"><option value="">Selecione</option>${GRAV.map((g) => `<option${g===a.grav?" selected":""}>${g}</option>`).join("")}</select></label>
         <label class="f">Prazo (dias) <span class="hint">(obrigatório se for OBS)</span><input data-c="prazo" type="number" min="0" inputmode="numeric" value="${esc(a.prazo ?? "")}"><span class="hint" data-lim>${lim}</span></label>
@@ -1051,8 +1051,8 @@ function marcarFalta(el, a){
   const ob = eObs(a), chip = el.querySelector("[data-chip]");
   chip.className = "chip " + (ob ? "obs" : "ra"); chip.textContent = ob ? "OBS" : "Registro de ação";
   el.querySelector("[data-tipo]").textContent = ob
-    ? "Com recomendação de correção: este apontamento é uma OBS e segue para a executora, com criticidade e prazo."
-    : "Sem recomendação de correção: fica como registro de ação em campo (nasce encerrado, sem pendência). Preencha a recomendação se for OBS.";
+    ? "Com sugestão de correção: este apontamento é uma OBS e segue para a executora, com criticidade e prazo."
+    : "Sem sugestão de correção: fica como registro de ação em campo (nasce encerrado, sem pendência). Preencha a sugestão se for OBS.";
   el.classList.toggle("ra", !ob);
   const f = faltando(a); const m = el.querySelector(".hd span.miss, .hd span.ok");
   m.className = f.length ? "miss" : "ok"; m.textContent = f.length ? "Falta: " + f.join(", ") : "Completo";
@@ -1130,7 +1130,24 @@ const NUMERO_INICIAL = 1;
 function proximoNumeroLocal(){ const h = (ls.get(HIST_KEY) || []).filter(eAvulsa); return Math.max(NUMERO_INICIAL - 1, ...h.map((x) => Number(x.num) || 0)) + 1; }
 function atividadeCod(){ return (valorAtividade() || "").trim().replace(/[\\/:*?"<>|#]+/g, "").replace(/\s+/g, "_"); }
 function codigoLV(n, num){ const [y,m,d] = S.h.data.split("-"); return `#${MODO_TESTE ? "T" : ""}${String(num).padStart(3, "0")}_SP-123-AVU-SST-${y.slice(2)}.${m}.${d}_${atividadeCod()}`; }
+/* Rev. 10: antes de concluir, confirma os apontamentos sem sugestão de correção (viram registro de ação, sem OBS) */
 function abrirFinalizar(){
+  const semObs = (S.a || []).map((a, i) => ({ a, n: String(i + 1).padStart(2, "0") })).filter(({ a }) => (a.desc || "").trim() && !eObs(a));
+  const igual = S.final && (S.final.sync?.dig || S.final.dig) && (S.final.sync?.dig || S.final.dig) === digitalIA();
+  if (!semObs.length || igual || S._confRA === digitalIA()) { abrirFinalizarBase(); return; }
+  const ov = document.createElement("div"); ov.className = "pergSaida";
+  const um = semObs.length === 1;
+  ov.innerHTML = `<div class="cx"><h3>${um ? "Este apontamento não gera OBS" : "Estes apontamentos não geram OBS"}</h3>
+    <p>${um ? "O apontamento" : "Os apontamentos"} <b>${semObs.map((x) => x.n).join(", ")}</b> ${um ? "não tem" : "não têm"} sugestão de correção. ${um ? "Ele será registrado" : "Eles serão registrados"} como <b>registro de ação em campo</b> (por exemplo, uma boa prática ou uma correção já feita na hora), sem OBS e sem pendência para a executora.</p>
+    <div class="bt"><button type="button" class="btn" data-r="sim">Confirmo: ${um ? "é registro" : "são registros"} de ação</button><button type="button" class="btn sec" data-r="nao">Voltar e preencher a sugestão</button></div></div>`;
+  document.body.appendChild(ov);
+  ov.addEventListener("click", (e) => {
+    const r = e.target.closest("[data-r]")?.dataset.r; if (!r && e.target !== ov) return; ov.remove();
+    if (r === "sim") { S._confRA = digitalIA(); abrirFinalizarBase(); }
+    else if (r === "nao") { const el = document.querySelector(`[data-uid="${semObs[0].a.uid}"] [data-c="sug"]`) || document.querySelectorAll('[data-c="sug"]')[Number(semObs[0].n) - 1]; el?.scrollIntoView({ block: "center" }); el?.focus(); }
+  });
+}
+function abrirFinalizarBase(){
   const errs = validar(); const c = contagens();
   const sh = $("#sheet");
   // Rev. 10: registro já enviado e sem nenhuma alteração desde então: não há o que finalizar de novo
@@ -1656,7 +1673,7 @@ async function gerarPDF(codigo){
     const temFoto = fotos.length > 0;
     const tx = M + 4; const tw = W - M - 3 - tx;
     const ob = eObs(a);
-    const blocos = (ob ? [["DESCRIÇÃO", a.desc], ["RECOMENDAÇÃO DE CORREÇÃO", a.sug]] : [["DESCRIÇÃO DA AÇÃO EM CAMPO", a.desc]]).map(([r, t]) => [r, linhas(t, tw, 8.5)]);
+    const blocos = (ob ? [["DESCRIÇÃO", a.desc], ["SUGESTÃO DE CORREÇÃO", a.sug]] : [["DESCRIÇÃO DA AÇÃO EM CAMPO", a.desc]]).map(([r, t]) => [r, linhas(t, tw, 8.5)]);
     const th = 10 + blocos.reduce((s, [, l]) => s + 3.5 + l.length * LH(8.5) + 1, 0) + (ob || temFoto ? 7 : 4);
     const fwRow = W - M - 4 - tx, sw = (fwRow - 8) / 3, sh = sw * 0.75;
     const hCard = th + (temFoto ? sh + 6 : 0) + 3;
