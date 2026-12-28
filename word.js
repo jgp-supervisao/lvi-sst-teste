@@ -80,7 +80,7 @@
       const ca = d.contAvulso || {};
       corpo.push(p(t("Resultado da inspeção", { size: 22, bold: true }), { before: 240, after: 80, keepNext: true }));
       const cx = [[d.apontamentos.length, "Apontamentos"], [ca["Crítica"] || 0, "Crítica"], [ca["Alta"] || 0, "Alta"], [ca["Média"] || 0, "Média"], [ca["Baixa"] || 0, "Baixa"]];
-      corpo.push(tabela(Array(caixas.length).fill(Math.floor(LARG / caixas.length)), [new TableRow({ children: cx.map(([v, r], i) => cel([
+      corpo.push(tabela(Array(5).fill(LARG / 5), [new TableRow({ children: cx.map(([v, r], i) => cel([
         p(t(v, { size: 28, bold: true, color: i === 0 ? "FFFFFF" : "1D1D1F" }), { align: AlignmentType.CENTER, after: 0 }),
         p(t(r, { size: 13, color: i === 0 ? "C8C8C8" : "6E6E73" }), { align: AlignmentType.CENTER, after: 0 })
       ], { w: LARG / 5, fill: i === 0 ? "1D1D1F" : undefined, va: VerticalAlign.CENTER })) })]));
@@ -105,7 +105,7 @@
     // Resultado da inspeção
     corpo.push(p([t("Resultado da inspeção", { size: 22, bold: true }), t(`   ${d.total} itens`, { size: 16, color: "8C8C91" })], { before: 240, after: 80, keepNext: true }));
     const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "OBS · Não conforme"], [d.cont.NA, "NA · Não aplicável"], ...(d.cont.NI ? [[d.cont.NI, "NI · Não inspecionado"]] : []), [d.conf, "Conformidade"]];
-    corpo.push(tabela(Array(5).fill(LARG / 5), [new TableRow({ children: caixas.map(([v, r], i) => cel([
+    corpo.push(tabela(Array(caixas.length).fill(Math.floor(LARG / caixas.length)), [new TableRow({ children: caixas.map(([v, r], i) => cel([
       p(t(v, { size: 28, bold: true, color: i === caixas.length - 1 ? "FFFFFF" : "1D1D1F" }), { align: AlignmentType.CENTER, after: 0 }),
       p(t(r, { size: 13, color: i === caixas.length - 1 ? "C8C8C8" : "6E6E73" }), { align: AlignmentType.CENTER, after: 0 })
     ], { w: Math.floor(LARG / caixas.length), fill: i === caixas.length - 1 ? "1D1D1F" : undefined, va: VerticalAlign.CENTER })) })]));
