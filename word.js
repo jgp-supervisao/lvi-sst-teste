@@ -100,8 +100,7 @@
       });
       if (lin.length) corpo.push(tabela([LARG], lin));
     } else {
-    // Rev. 9 (v3c): temas aplicados e os que ficaram fora
-    if (d.temasFora) corpo.push(tabela([LARG], [new TableRow({ children: [cel(p([t("Temas aplicados: ", { size: 16, bold: true }), t(d.temasFora.aplicados + " · ", { size: 16 }), t("Não aplicados nesta inspeção: ", { size: 16, bold: true }), t(d.temasFora.fora, { size: 16 })], { after: 0 }), { w: LARG })] })]));
+    // Rev. 10 (29/12): a linha "Temas aplicados / Não aplicados" foi retirada do Word
     // Resultado da inspeção
     corpo.push(p([t("Resultado da inspeção", { size: 22, bold: true }), t(`   ${d.total} itens`, { size: 16, color: "8C8C91" })], { before: 240, after: 80, keepNext: true }));
     const caixas = [[d.cont.C, "C · Conforme"], [d.cont.CI, "CI · Correção imediata"], [d.cont.NC, "OBS · Não conforme"], [d.cont.NA, "NA · Não aplicável"], ...(d.cont.NI ? [[d.cont.NI, "NI · Não inspecionado"]] : []), [d.conf, "Conformidade"]];

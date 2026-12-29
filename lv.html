@@ -2268,13 +2268,7 @@ async function gerarPDF(codigo){
   // Resultado da inspeção (logo após o cabeçalho)
   garante(32);
   pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.5); pdf.line(M, y, W - M, y); y += 5;
-  const _lt = null;   // Rev. 10 (29/12): linha "Temas aplicados" retirada do PDF
-  if (_lt) {   // Rev. 9 (v3c): temas aplicados e os que ficaram fora desta inspeção
-    const txt = `Temas aplicados: ${_lt.aplicados} · Não aplicados nesta inspeção: ${_lt.fora}`;
-    const l = linhas(txt, CW - 6, 8); const h = l.length * LH(8) + 4;
-    garante(h + 4); pdf.setDrawColor(221,221,224); pdf.setLineWidth(0.25); pdf.rect(M, y - 2, CW, h);
-    font(8, "normal", [60,60,65]); pdf.text(l, M + 3, y + 2); y += h + 4;
-  }
+  // Rev. 10 (29/12): a linha "Temas aplicados / Não aplicados" foi retirada do PDF
   font(10.5, "bold"); pdf.text("Resultado da inspeção", M, y); font(8, "normal", [140,140,145]); pdf.text(`${ATIVOS().length} itens`, M + 44, y); y += 3;
   const bw = (CW - 4*3) / 5;
   [[c.C,"C · Conforme"],[c.CI,"CI · Correção imediata"],[c.NC,"OBS · Não conforme"],[c.NA,"NA · Não aplicável"],[fmtPct(conformidade(c)),"Conformidade"]].forEach(([v, t], i) => {
