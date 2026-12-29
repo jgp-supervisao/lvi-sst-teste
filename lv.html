@@ -2374,7 +2374,24 @@ async function gerarPDF(codigo){
       y += 9.5;
       continue;
     }
-    { const r0 = S.r[its[0]?.k] || {}; garante((r0.v === "NC" || r0.v === "CI") ? 14 + 40 + ((r0.fotos || []).length ? 50 : 0) : 14); }   // não deixa o título do tema sozinho no fim da página
+    // Rev. 10 (29/12): mede o 1º item de verdade, para o título do tema nunca ficar sozinho no fim da página
+    const alturaItem = (it) => {
+      const r = S.r[it.k] || {};
+      if (r.mantida) return linhas(`${it.t}  —  OBS mantida: ${r.mantidaCod || ""} (verificação logo abaixo)`, CW - 26, 8.5).length * LH(8.5) + 2.2;
+      if (r.v === "NC" || r.v === "CI") {
+        const tx = M + 4, tw = W - M - 3 - tx - 12;
+        const blocos = r.v === "NC" ? [["", it.t], ["D", r.desc], ["S", r.sug]] : [["", it.t], ["D", r.desc], ["A", r.acoes]];
+        const th = 6 + blocos.reduce((a, [rot, txt]) => a + (rot ? 3.5 : 0) + linhas(txt, tw, 8.5).length * LH(8.5) + 1, 0) + (r.v === "NC" ? 7 : 1);
+        const fh = fotosDoCard(r, it.k).length ? fotoLinhaH(W - M - 4 - tx) + 2 : 0;
+        return th + fh + 3 + 2.5;
+      }
+      if (okOutros(it.k, r) && r.desc?.trim()) {
+        const temFoto = r.fotos?.length > 0, tx = temFoto ? M + 3 + 40 + 5 : M + 4, tw = W - M - 3 - tx - 12;
+        return Math.max(10 + linhas(it.t, tw, 8.5).length * LH(8.5) + 3.5 + linhas(r.desc, tw, 8.5).length * LH(8.5) + 2, temFoto ? 37 : 0) + 4.5;
+      }
+      return linhas(it.t, CW - 26, 8.5).length * LH(8.5) + 2.2;
+    };
+    garante(Math.min(6 + (its[0] ? alturaItem(its[0]) : 0), BOTTOM - 40));
     font(9.5, "bold"); pdf.text(`${gi+1}. ${g}`, M, y + 3);
     font(7, "normal", [140,140,145]); pdf.text(`C ${cg.C} · CI ${cg.CI} · OBS ${cg.NC} · NA ${cg.NA}${cg.NI ? " · NI " + cg.NI : ""}`, W - M, y + 3, { align: "right" });
     y += 5; pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.4); pdf.line(M, y, W - M, y); y += 1;
