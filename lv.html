@@ -2027,7 +2027,7 @@ async function dadosWord(codigo){
     campos: [["Projeto", nomeProjeto()],["Executora", S.h.executora],["Frente / Atividade", valorAtividade()],["Local", valorPonto()],
              ["Km", (S.h.km || "—") + (S.h.sentido ? " · sentido " + S.h.sentido : "")],["Data da inspeção", dataBR(S.h.data)],["Hora", S.h.hora || "—"],["Inspetor", S.h.inspetor],["Encarregado", S.h.resp || "—"],["Coordenada", coord],
              ["Emissão inicial", infoRevisao().emi],["Revisão do documento", infoRevisao().txt]],
-    cont: c, conf: fmtPct(conformidade(c)), total: ATIVOS().length, grupos: grupos.filter((g) => temaAtivo(g.n - 1)), temasFora: linhaTemas(), obs: S.h.obs,
+    cont: c, conf: fmtPct(conformidade(c)), total: ATIVOS().length, grupos: grupos.filter((g) => temaAtivo(g.n - 1)), temasFora: null,   /* Rev. 10 (29/12): linha retirada do Word */ obs: S.h.obs,
     base: S.base?.codigo || null,
     verificacoes: await Promise.all(verifsPdf().map(async (v) => ({ ...v, fotos: await imgs(v.fotos) }))) };
 }
@@ -2268,7 +2268,7 @@ async function gerarPDF(codigo){
   // Resultado da inspeção (logo após o cabeçalho)
   garante(32);
   pdf.setDrawColor(29,29,31); pdf.setLineWidth(0.5); pdf.line(M, y, W - M, y); y += 5;
-  const _lt = linhaTemas();
+  const _lt = null;   // Rev. 10 (29/12): linha "Temas aplicados" retirada do PDF
   if (_lt) {   // Rev. 9 (v3c): temas aplicados e os que ficaram fora desta inspeção
     const txt = `Temas aplicados: ${_lt.aplicados} · Não aplicados nesta inspeção: ${_lt.fora}`;
     const l = linhas(txt, CW - 6, 8); const h = l.length * LH(8) + 4;
